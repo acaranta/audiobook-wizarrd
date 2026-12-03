@@ -57,11 +57,12 @@ def cached(lang: str, asins: list[str]) -> dict[str, list[str]]:
 
 def _surnames(author: str) -> set[str]:
     """Nachnamen aller Autoren im Feld («Nobody103, Domagoj Kurmaić» -> beide), damit auch Pseudonyme passen."""
-    names = [n.strip() for n in re.split(r",|;|&| and | und ", author or "") if n.strip()]
+    names = [n.strip() for n in re.split(r",|;|&| and | und | et ", author or "") if n.strip()]
     return {db.norm(n.split()[-1]) for n in names if db.norm(n.split()[-1])}
 
 
-_STOP = {"the", "a", "an", "of", "and", "der", "die", "das", "und", "ein", "eine", "book", "band", "volume", "vol", "part", "teil"}
+_STOP = {"the", "a", "an", "of", "and", "der", "die", "das", "und", "ein", "eine", "book", "band", "volume", "vol", "part", "teil",
+         "le", "la", "les", "un", "une", "et", "tome", "livre"}
 
 
 def _words(text: str) -> set[str]:

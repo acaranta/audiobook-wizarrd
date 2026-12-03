@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CalendarPlus, Check, Copy, RefreshCw } from 'lucide-react'
-import { api, useData } from './api'
+import { api, langName, useData, type Lang as ContentLang } from './api'
+import { useLangs } from './session'
 import { Button, Chip, ErrorBox, ask } from './ui'
 import { t, uiLang } from './i18n'
 
@@ -9,7 +10,7 @@ const ANDROID = /Android/i.test(navigator.userAgent)
 const LINK = 'inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-accent hover:bg-surface-2'
 
 type Scope = 'followed' | 'monitored' | 'all'
-type Lang = 'all' | 'de' | 'en'
+type Lang = 'all' | ContentLang
 
 /** Kalender-Abo: Link für Kalender-Apps, gefiltert nach Sprache und Umfang. Der Schlüssel im Link gilt nur für den Kalender. */
 export function CalendarFeed() {
@@ -18,6 +19,7 @@ export function CalendarFeed() {
   const [token, setToken] = useState<string | null>(null)
   const [scope, setScope] = useState<Scope>('followed')
   const [lang, setLang] = useState<Lang>('all')
+  const langs = useLangs()
   const [copied, setCopied] = useState(false)
   const tok = token ?? data?.token
   const url = tok ? `${window.location.origin}/api/calendar.ics?token=${encodeURIComponent(tok)}&lang=${lang}&scope=${scope}&ui=${uiLang()}` : ''
@@ -43,8 +45,7 @@ export function CalendarFeed() {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="w-20 text-sm text-muted">{t('Sprache')}</span>
         <Chip active={lang === 'all'} onClick={() => setLang('all')}>{t('Alle Sprachen')}</Chip>
-        <Chip active={lang === 'de'} onClick={() => setLang('de')}>{t('Deutsch')}</Chip>
-        <Chip active={lang === 'en'} onClick={() => setLang('en')}>{t('Englisch')}</Chip>
+        {langs.map(l => <Chip key={l} active={lang === l} onClick={() => setLang(l)}>{langName(l)}</Chip>)}
       </div>
       {error && !tok ? <ErrorBox message={error} onRetry={reload} plain /> : (
         <>

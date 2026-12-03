@@ -58,7 +58,7 @@ SAFE = 60
 POSSIBLE = 35  # ab hier wird ein Treffer versuchsweise geladen; die Prüfung des EPUB entscheidet
 ACTIVE = ("queued", "downloading", "arrived")
 OTHER_FORMAT = re.compile(r"\b(mobi|azw3?|pdf|cbz|cbr|kf8|lit|djvu|docx?|rtf|txt)\b", re.I)
-AUDIO = re.compile(r"\b(mp3|m4b|m4a|flac|audiobook|audio ?book|horbuch|hoerbuch|unabridged|ungekurzt|kbps)\b", re.I)
+AUDIO = re.compile(r"\b(mp3|m4b|m4a|flac|audiobook|audio ?book|horbuch|hoerbuch|unabridged|ungekurzt|livre audio|audiolivre|kbps)\b", re.I)
 MAX_BYTES = 200 * 1024 * 1024
 MAX_TORRENT_BYTES = 700 * 1024 * 1024  # Einträge im Internet Archive enthalten oft mehrere Formate
 TRIES = 3  # so viele Treffer je Buch nacheinander versuchen, wenn die Prüfung einen verwirft
@@ -70,7 +70,7 @@ def _now() -> str:
 
 
 NOISE = frozenset("epub retail ebook ebooks v1 v2 v3 v4 v5 nzb novel roman litrpg edition ausgabe german deutsch ger english eng "
-                  "light ln series serie reihe saga trilogy trilogie chronicles chroniken".split())
+                  "light ln series serie reihe saga trilogy trilogie chronicles chroniken french francais vf tome".split())
 
 
 def _head(title: str, series: str | None = None) -> set[str]:
@@ -137,12 +137,13 @@ def score(book: dict, hit: dict, siblings: list[str] = ()) -> dict:
     if size and (size < 20_000 or size > (MAX_TORRENT_BYTES if hit.get("source") == "torrent" else MAX_BYTES)):
         add(-100, "Dateigrösse passt nicht zu einem EPUB")
         return out("verworfen", 0)
-    foreign = next((v for k, v in scoring.FOREIGN.items() if k in have and len(k) > 2), None)
+    own_lang = {"fr": "Französisch"}.get(book["lang"])  # die gesuchte Sprache ist keine «andere Sprache»
+    foreign = next((v for k, v in scoring.FOREIGN.items() if v != own_lang and k in have and len(k) > 2), None)
     if foreign:
         add(-100, f"Andere Sprache ({foreign})")
         return out("verworfen", 0)
-    if book["lang"] == "en" and have & {"german", "deutsch", "ger"}:
-        add(-100, "Deutsche Ausgabe, gesucht ist die englische")
+    if book["lang"] != "de" and have & {"german", "deutsch", "ger"}:
+        add(-100, "Deutsche Ausgabe, gesucht ist die englische" if book["lang"] == "en" else "Deutsche Ausgabe, gesucht ist die französische")
         return out("verworfen", 0)
     own = _head(book["title"], book.get("series"))
     if not own or not own <= have:
@@ -191,7 +192,8 @@ def score(book: dict, hit: dict, siblings: list[str] = ()) -> dict:
     if "epub" in have:
         pts += 10
         add(10, "Als EPUB gekennzeichnet")
-    lang_unclear = book["lang"] == "de" and bool(book.get("same_title_other_lang")) and not have & {"german", "deutsch", "ger"}
+    marked = have & {"german", "deutsch", "ger"} if book["lang"] == "de" else scoring.french_marked(rel, have)
+    lang_unclear = book["lang"] != "en" and bool(book.get("same_title_other_lang")) and not marked
     if lang_unclear:
         pts -= 30
         add(-30, "Gleicher Titel wie die englische Ausgabe, Sprache nicht erkennbar")
@@ -237,7 +239,8 @@ def torrent_queries(book: dict) -> list[str]:
     title = re.split(r"[:(]| - ", book["title"])[0].strip()
     if _head(title, book.get("series")) != _head(book["title"], book.get("series")):
         title = re.sub(r"\([^)]*\)", " ", book["title"]).replace(":", " ").strip()
-    title = re.sub(r",?\s*\b(vol(ume)?\.?|book|band|teil)\s*(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b.*$", "", title, flags=re.I).strip() or title
+    title = re.sub(r",?\s*\b(vol(ume)?\.?|book|band|teil|tome|livre)\s*(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b.*$", "", title,
+                   flags=re.I).strip() or title
     sur = " ".join(_surnames(book.get("author")))
     return list(dict.fromkeys([title, f"{title} {sur}".strip()]))
 
@@ -446,9 +449,9 @@ def mismatch(book: dict, meta: dict, siblings: list[str] = (), seq_ok: bool = Tr
     if seq and not seq_ok and seq not in nums and not whole and any(_head(s, book.get("series")) == own for s in siblings):
         return "Mehrere Bände tragen diesen Titel, und weder Treffer noch EPUB nennen die Bandnummer"
     lang = meta["language"][:2]
-    want = {"en": "en", "de": "de"}[book["lang"]]
-    if not lang and book["lang"] == "de" and book.get("same_title_other_lang"):
-        return "Die deutsche und die englische Ausgabe heissen gleich, und das EPUB nennt keine Sprache"
+    want = book["lang"] if book["lang"] in config.CONTENT_LANGS else "en"
+    if not lang and book["lang"] != "en" and book.get("same_title_other_lang"):
+        return f"Die {'deutsche' if book['lang'] == 'de' else 'französische'} und die englische Ausgabe heissen gleich, und das EPUB nennt keine Sprache"
     if lang and lang not in (want, "un") and lang.isalpha():
         return f"Das EPUB ist in einer anderen Sprache ({meta['language']})"
     names = set(scoring.words(" ".join(meta["authors"])))
@@ -464,7 +467,7 @@ def mismatch(book: dict, meta: dict, siblings: list[str] = (), seq_ok: bool = Tr
 
 
 _FILLER = {"book", "books", "volume", "vol", "band", "teil", "novel", "roman", "edition", "unabridged", "ungekürzt", "series", "reihe",
-           "litrpg", "saga", "chronicles", "ebook", "epub"}
+           "litrpg", "saga", "chronicles", "ebook", "epub", "tome", "livre", "intégral", "série", "édition"}
 
 
 def place(book: dict, src: Path) -> str:
@@ -505,7 +508,7 @@ def fits_elsewhere(meta: dict, exclude: int) -> dict | None:
     have = set(scoring.words(meta["title"]))
     names = set(scoring.words(" ".join(meta["authors"])))
     lang = meta["language"][:2]
-    if not have or not names or lang not in ("en", "de"):
+    if not have or not names or lang not in config.CONTENT_LANGS:
         return None  # ohne Autor oder Sprache im EPUB bleibt die Zuordnung unsicher
     fit = []
     for r in db.conn().execute("SELECT b.id, b.title, b.author, e.name series FROM book b LEFT JOIN edition e ON e.id=b.edition_id"

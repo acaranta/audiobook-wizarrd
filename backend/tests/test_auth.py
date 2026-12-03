@@ -26,7 +26,7 @@ def client():
 def test_ohne_passwort_ist_abw_offen(client):
     assert client.get("/api/auth/state").json() == {"enabled": False, "authenticated": True, "user": None, "role": "admin", "id": 1, "langs": ["en", "de"],
                                                  "date_format": "auto", "time_format": "auto", "player_settings": None,
-                                                 "audible_sites": {"en": "audible.com", "de": "audible.de"}}
+                                                 "audible_sites": {"en": "audible.com", "de": "audible.de", "fr": "audible.fr"}}
     assert client.get("/api/review/count").status_code == 200
 
 

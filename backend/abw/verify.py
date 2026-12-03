@@ -9,12 +9,13 @@ from pathlib import Path
 from . import config, scoring
 
 PARALLEL = 6  # gleichzeitige ffprobe-Aufrufe
-FILE_PART = re.compile(r"[(\[]\s*(?:teil|part|track|cd|disc|kapitel|chapter)\s*\d+\s*[)\]]", re.I)
-FILLER = {"folge", "band", "buch", "teil", "book", "volume", "vol", "part", "episode", "chapter", "kapitel"}
+FILE_PART = re.compile(r"[(\[]\s*(?:teil|part|partie|piste|track|cd|disc|kapitel|chapter|chapitre)\s*\d+\s*[)\]]", re.I)
+FILLER = {"folge", "band", "buch", "teil", "book", "volume", "vol", "part", "episode", "chapter", "kapitel",
+          "tome", "livre", "partie", "chapitre"}
 
 AUDIO = {".m4b", ".m4a", ".mp3", ".flac", ".ogg", ".opus", ".aac", ".wma", ".mp4"}
 LEFTOVER = {".rar", ".par2", ".zip", ".7z", ".r00", ".001"}
-LANG_NAME = {"en": "Englisch", "de": "Deutsch"}
+LANG_NAME = config.LANG_NAME
 _model = None
 _model_lock = threading.Lock()
 
@@ -267,6 +268,11 @@ SPOKEN = {w: str(i) for i, w in enumerate("zero one two three four five six seve
                                          "sixteen seventeen eighteen nineteen twenty".split())}
 SPOKEN |= {w: str(i) for i, w in enumerate("null eins zwei drei vier funf sechs sieben acht neun zehn elf zwolf".split())}
 SPOKEN |= {"ein": "1", "erster": "1", "erste": "1", "zweiter": "2", "zweite": "2", "dritter": "3", "dritte": "3"}
+# Französisch, ohne Akzente wie in scoring.words() («Tome deux», «Livre premier»); «un» und «neuf» zählen nur nach
+# einem Bandwort, weil numbers() nur solche Stellen liest
+SPOKEN |= {w: str(i) for i, w in enumerate("zero un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze "
+                                          "seize".split()) if i}
+SPOKEN |= {"premier": "1", "premiere": "1", "second": "2", "seconde": "2", "deuxieme": "2", "troisieme": "3"}
 
 
 def spoken_numbers(text: str, series: str = "") -> set[str]:

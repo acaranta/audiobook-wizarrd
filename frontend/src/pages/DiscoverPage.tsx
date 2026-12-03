@@ -1,7 +1,7 @@
 import { useContext, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Info, Loader2, Search, Sparkles, Star, X } from 'lucide-react'
-import { api, fmtDate, fmtRuntime, fmtSeriesSize, useData } from '../api'
+import { api, fmtDate, fmtRuntime, fmtSeriesSize, langList, langName, langWord, useData, type Lang as ContentLang } from '../api'
 import { Cover, Empty, ErrorBox, GRID, LangTag, Page, SkeletonGrid, Tabs, tell } from '../ui'
 import { FilterButton, FilterGroup } from '../FilterButton'
 import { WatchButton } from '../Watch'
@@ -153,10 +153,9 @@ function Lists({ path, hide, mine }: { path: string; hide: Hide; mine: boolean }
   )
 }
 
-type Lang = 'all' | 'en' | 'de'
-const LANG_NAME = { en: t('Englisch'), de: t('Deutsch') } as const
+type Lang = 'all' | ContentLang
 
-/** Bestseller und Neuerscheinungen von Audible. Die Sprache kommt vom Schalter oben; bei «Beide» stehen die Listen untereinander. */
+/** Bestseller und Neuerscheinungen von Audible. Die Sprache kommt vom Schalter oben; bei «Beide» oder «Alle» stehen die Listen untereinander. */
 function Toplists({ lang, hide, mine }: { lang: Lang; hide: Hide; mine: boolean }) {
   const [kind, setKind] = useState<'bestseller' | 'neu'>('bestseller')
   const all = useLangs()
@@ -166,7 +165,7 @@ function Toplists({ lang, hide, mine }: { lang: Lang; hide: Hide; mine: boolean 
       <Tabs label={t('Toplisten')} value={kind} onChange={setKind} items={[{ key: 'bestseller', label: t('Bestseller') }, { key: 'neu', label: t('Neu erschienen') }]} />
       {langs.map((l, i) => (
         <section key={kind + l} className={i > 0 ? 'mt-10' : ''}>
-          {langs.length > 1 && <h2 className="mb-3 text-lg font-semibold">{LANG_NAME[l]}</h2>}
+          {langs.length > 1 && <h2 className="mb-3 text-lg font-semibold">{langName(l)}</h2>}
           <Lists path={`${kind}/${l}`} hide={hide} mine={mine} />
         </section>
       ))}
@@ -210,7 +209,7 @@ function ForYou({ lang, hide }: { lang: Lang; hide: Hide }) {
           </p>
         )}
       </details>
-      {inLang.length === 0 ? <Empty title={lang === 'all' ? t('Noch keine Vorschläge') : t('Keine Vorschläge auf {{v0}}', { v0: LANG_NAME[lang] })} text={t('Vorschläge entstehen nur aus Büchern, die du in dieser Sprache gehört hast. Wähle unter «Filter» eine andere Sprache.')} />
+      {inLang.length === 0 ? <Empty title={lang === 'all' ? t('Noch keine Vorschläge') : t('Keine Vorschläge auf {{v0}}', { v0: langWord(lang) })} text={t('Vorschläge entstehen nur aus Büchern, die du in dieser Sprache gehört hast. Wähle unter «Filter» eine andere Sprache.')} />
         : list.length === 0 ? ALL_KNOWN
         : <ul className={GRID}>{list.map(i => <ItemCard key={i.asin + i.lang} i={i} asSeries />)}</ul>}
     </>
@@ -225,7 +224,7 @@ function FromAuthors({ lang }: { lang: Lang }) {
   if (!data?.length) return <Empty title={t('Noch keine Vorschläge')} text={t('Die Vorschläge entstehen aus dem Autorenkatalog. Die Prüfung läuft unter Aufgaben, «Autorenkatalog prüfen», und braucht beim ersten Mal etwa eine halbe Stunde.')} />
   return (
     <>
-      {list.length === 0 && <Empty title={lang === 'all' ? t('Noch keine Vorschläge') : t('Keine Vorschläge auf {{v0}}', { v0: LANG_NAME[lang] })} text={t('Wähle unter «Filter» eine andere Sprache.')} />}
+      {list.length === 0 && <Empty title={lang === 'all' ? t('Noch keine Vorschläge') : t('Keine Vorschläge auf {{v0}}', { v0: langWord(lang) })} text={t('Wähle unter «Filter» eine andere Sprache.')} />}
       <ul className={GRID}>
         {list.map(s => (
           <li key={s.series_asin + s.lang} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
@@ -250,9 +249,10 @@ function FromAuthors({ lang }: { lang: Lang }) {
 function AudibleSearch({ q, lang, hide }: { q: string; lang: Lang; hide: Hide }) {
   const { data, error, loading, reload } = useData<Item[]>(`/discover/search?q=${encodeURIComponent(q)}&lang=${lang}`)
   const listed = useContext(ToReadAsins).hide
+  const langs = useLangs()
   if (error && !data) return <ErrorBox message={error} onRetry={reload} />
   if (loading && !data) return <SkeletonGrid />
-  if (!data?.length) return <Empty title={t('Keine Treffer bei Audible')} text={t('Zu «{{v0}}» hat Audible nichts in {{v1}} gefunden. Versuche es mit weniger Wörtern, nur dem Titel oder nur dem Autor.', { v0: q, v1: lang === 'de' ? 'Deutsch' : lang === 'en' ? t('Englisch') : t('Deutsch oder Englisch') })} />
+  if (!data?.length) return <Empty title={t('Keine Treffer bei Audible')} text={t('Zu «{{v0}}» hat Audible nichts in {{v1}} gefunden. Versuche es mit weniger Wörtern, nur dem Titel oder nur dem Autor.', { v0: q, v1: lang === 'all' ? langList(langs) : langWord(lang) })} />
   const list = data.filter(visible(hide, listed))
   return (
     <>
@@ -322,7 +322,7 @@ export default function DiscoverPage({ tab }: { tab: Tab }) {
               {(['all', ...langs] as const).map(l => (
                 <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
                   className={`min-h-9 flex-1 rounded-md px-3 text-sm font-medium ${lang === l ? 'bg-surface-2 text-text' : 'text-muted hover:text-text'}`}>
-                  {l === 'all' ? t('Beide') : l === 'en' ? t('Englisch') : t('Deutsch')}
+                  {l === 'all' ? (langs.length > 2 ? t('Alle') : t('Beide')) : langName(l)}
                 </button>
               ))}
             </div>

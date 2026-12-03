@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
-import { api, useData, useHead, type Flag, type LibraryTags, type Series, type SingleGroup } from '../api'
+import { api, langName, useData, useHead, type Flag, type Lang, type LibraryTags, type Series, type SingleGroup } from '../api'
 import { SeriesCard, SingleCard } from '../SeriesCard'
 import { Chip, Empty, ErrorBox, GRID, Page, SkeletonGrid, STATUS } from '../ui'
 import { FilterButton, FilterGroup } from '../FilterButton'
@@ -29,7 +29,7 @@ export default function SeriesPage() {
   const { data: singles } = useData<SingleGroup[]>('/singles', 60000)
   const [q, setQ] = useState(() => stored('abw-q', ''))
   const [flag, setFlag] = useState<Flag | null>(() => stored('abw-flag', null))
-  const [lang, setLang] = useState<'all' | 'en' | 'de'>(() => stored('abw-lang', 'all'))
+  const [lang, setLang] = useState<'all' | Lang>(() => stored('abw-lang', 'all'))
   const langs = useLangs()
   const [sort, setSort] = useState<Sort>(() => stored('abw-sort', 'name'))
   const { data: lt } = useData<LibraryTags>('/library/tags', 300000)
@@ -153,7 +153,7 @@ export default function SeriesPage() {
               {(['all', ...langs] as const).map(l => (
                 <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
                   className={`min-h-9 flex-1 rounded-md px-3 text-sm font-medium transition-colors ${lang === l ? 'bg-surface-2 text-text' : 'text-muted hover:text-text'}`}>
-                  {l === 'all' ? t('Alle') : l === 'en' ? t('Englisch') : t('Deutsch')}
+                  {l === 'all' ? t('Alle') : langName(l)}
                 </button>
               ))}
             </div>

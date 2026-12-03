@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
-import { fmtNum, useData } from '../api'
+import { ALL_LANGS, fmtNum, langName, useData } from '../api'
 import { Button, Chip, Cover, Empty, ErrorBox, Page, Section } from '../ui'
 import { Bars, Tile } from './StatsPage'
 import { useAdmin } from '../session'
@@ -183,7 +183,7 @@ export default function ListeningPage() {
                 {s.best_slot && <><dt className="text-faint">{t('Stärkster Monat')}</dt><dd>{MONTHS[Number(s.best_slot.key.slice(5)) - 1]} ({fmtDur(s.best_slot.seconds)})</dd></>}
                 {s.best_day && <><dt className="text-faint">{t('Stärkster Tag')}</dt><dd>{fmtDay(s.best_day.day)} ({fmtDur(s.best_day.seconds)})</dd></>}
                 {s.weekday && <><dt className="text-faint">{t('Meist am')}</dt><dd>{s.weekday}{s.hour != null ? t(', um {{v0}}', { v0: fmtHour(s.hour) }) : ''}</dd></>}
-                <dt className="text-faint">{t('Sprache')}</dt><dd>{['en', 'de'].filter(l => s.lang[l]).map(l => `${l === 'en' ? t('Englisch') : t('Deutsch')} ${Math.round((s.lang[l] / s.seconds) * 100)} %`).join(', ') || '–'}</dd>
+                <dt className="text-faint">{t('Sprache')}</dt><dd>{ALL_LANGS.filter(l => s.lang[l]).map(l => `${langName(l)} ${Math.round((s.lang[l] / s.seconds) * 100)} %`).join(', ') || '–'}</dd>
               </dl>
             </li>
           </ul>

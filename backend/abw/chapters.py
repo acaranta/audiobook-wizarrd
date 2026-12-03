@@ -9,7 +9,7 @@ import httpx
 from . import abs as abs_mod
 from . import config, db
 
-REGION = {"en": "us", "de": "de"}
+REGION = {"en": "us", "de": "de", "fr": "fr"}
 
 
 def candidates_sql() -> str:

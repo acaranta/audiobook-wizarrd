@@ -94,7 +94,7 @@ def process(asin: str) -> dict:
     w = c.execute("SELECT * FROM watchlist WHERE asin=?", (asin,)).fetchone()
     if not w:
         raise LookupError("Eintrag nicht gefunden")
-    lang = w["lang"] if w["lang"] in ("en", "de") else config.main_lang()
+    lang = w["lang"] if w["lang"] in config.CONTENT_LANGS else config.main_lang()
     user_id = w["user_id"] or 1
     series_id = book_id = None
     try:
@@ -174,7 +174,7 @@ def pending(progress=lambda msg: None) -> str:
     return f"{done} von {len(rows)} Einträgen in die Bibliothek aufgenommen" if rows else "Nichts aufzunehmen"
 
 
-SKIP = re.compile(r"gekürzt|\babridged", re.I)  # Hörspiele und andere Sprecher ja
+SKIP = re.compile(r"gekürzt|\babridged|abrégé", re.I)  # Hörspiele und andere Sprecher ja
 
 
 def finished_authors(progress=lambda msg: None) -> str:

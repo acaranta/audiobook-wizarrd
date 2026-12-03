@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { fmtDate, useData, type Lang, type SingleDetail } from '../api'
+import { fmtDate, langName, useData, type SingleDetail } from '../api'
 import { Badge, Cover, ErrorBox, Page, Section, shownFlags } from '../ui'
 import { SearchDialog } from '../SearchDialog'
 import { useAdmin } from '../session'
@@ -9,7 +9,6 @@ import { ToReadKeys } from '../ToRead'
 import { BookCard } from './SeriesDetailPage'
 import { t } from '../i18n'
 
-const LANG_NAME: Record<Lang, string> = { en: t('Englisch'), de: t('Deutsch') }
 const SEARCHABLE = ['missing', 'searching', 'failed']
 
 /** «Autor – Einzelbücher»: alle Bücher ohne Serie eines Autors, wie eine Serie aufgebaut. */
@@ -38,7 +37,7 @@ export default function SinglesDetailPage() {
             </div>
             <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
               {g.langs.map(l => (
-                <div key={l.lang}><dt className="text-faint">{LANG_NAME[l.lang]}</dt><dd className="tabular font-semibold">{l.owned} {t('von')}{' '}{l.total} {t('im Bestand')}</dd></div>
+                <div key={l.lang}><dt className="text-faint">{langName(l.lang)}</dt><dd className="tabular font-semibold">{l.owned} {t('von')}{' '}{l.total} {t('im Bestand')}</dd></div>
               ))}
               <div><dt className="text-faint">{t('Laufzeit im Bestand')}</dt><dd className="tabular font-semibold">{g.hours} {t('Stunden')}</dd></div>
               <div><dt className="text-faint">{t('Gehört')}</dt><dd className="tabular font-semibold">{g.listened} {t('von')}{' '}{g.owned}</dd></div>
@@ -56,7 +55,7 @@ export default function SinglesDetailPage() {
         {g.langs.map(l => {
           const books = g.books.filter(b => b.lang === l.lang)
           return (
-            <Section key={l.lang} title={LANG_NAME[l.lang]} hint={`${books.length} ${books.length === 1 ? t('Buch') : t('Bücher')}`}>
+            <Section key={l.lang} title={langName(l.lang)} hint={`${books.length} ${books.length === 1 ? t('Buch') : t('Bücher')}`}>
               <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
                 {books.map(b => <BookCard key={b.id} b={b} absUrl={g.abs_url} lang={l.lang} canMark={g.can_mark} onSearch={setSearchBook} onChange={reload} note={note(b)} />)}
               </ul>

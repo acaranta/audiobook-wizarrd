@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Search } from 'lucide-react'
-import { useData, useHead } from '../api'
+import { ALL_LANGS, useData, useHead } from '../api'
 import { FilterButton, FilterGroup } from '../FilterButton'
 import { Chip, Cover, Empty, ErrorBox, LangTag, Page, SkeletonGrid } from '../ui'
 import { t } from '../i18n'
-import { useAdmin } from '../session'
+import { useAdmin, useLangs } from '../session'
 import { DuplicateAuthors } from '../AuthorMerge'
 
 export interface AuthorTile {
-  key: string; name: string; en: number; de: number; hours: number; series_count: number; more_series: number
+  key: string; name: string; en: number; de: number; fr?: number; hours: number; series_count: number; more_series: number
   series: { id: number; name: string; cover: string | null; owned: number }[]
 }
 
@@ -19,9 +19,11 @@ export default function AuthorsPage() {
   const [only, setOnly] = useState<'all' | 'both' | 'more'>('all')
   const [shown, setShown] = useState(60)
   const admin = useAdmin()
+  const langs = useLangs()
+  // «both»: Bücher in mindestens zwei Sprachen (fr fehlt bei älteren Servern)
   const list = useMemo(() => (data ?? []).filter(a =>
     a.name.toLowerCase().includes(q.trim().toLowerCase()) &&
-    (only === 'all' || (only === 'both' ? a.en > 0 && a.de > 0 : a.more_series > 0))), [data, q, only])
+    (only === 'all' || (only === 'both' ? ALL_LANGS.filter(l => (a[l] ?? 0) > 0).length > 1 : a.more_series > 0))), [data, q, only])
   // Erste Kacheln vom letzten Mal, bis die Autoren geladen sind
   const head = useHead('authors', data)
   const shownList = data ? list : !q.trim() && only === 'all' ? head ?? [] : []
@@ -64,8 +66,7 @@ export default function AuthorsPage() {
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       <h2 className="truncate text-base font-semibold group-hover:text-accent">{a.name}</h2>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                        <span className="inline-flex items-center gap-1.5"><LangTag lang="en" /><span className="tabular">{a.en}</span></span>
-                        <span className="inline-flex items-center gap-1.5"><LangTag lang="de" /><span className="tabular">{a.de}</span></span>
+                        {langs.map(l => <span key={l} className="inline-flex items-center gap-1.5"><LangTag lang={l} /><span className="tabular">{a[l] ?? 0}</span></span>)}
                         <span className="tabular" title={t('Laufzeit im Bestand; Serien mit mehreren Fassungen zählen mit deren mittlerer Laufzeit')}>{a.hours} h</span>
                       </div>
                       <p className="mt-auto text-xs text-muted">
@@ -88,7 +89,7 @@ export default function AuthorsPage() {
         <FilterGroup label={t('Zeigen')}>
           <div className="flex flex-wrap gap-2">
             <Chip active={only === 'all'} onClick={() => setOnly('all')}>{t('Alle')}</Chip>
-            <Chip active={only === 'both'} onClick={() => setOnly('both')}>{t('Deutsch und Englisch vorhanden')}</Chip>
+            <Chip active={only === 'both'} onClick={() => setOnly('both')}>{t('In mehreren Sprachen vorhanden')}</Chip>
             <Chip active={only === 'more'} onClick={() => setOnly('more')}>{t('Mit weiteren Serien bei Audible')}</Chip>
           </div>
         </FilterGroup>

@@ -48,7 +48,7 @@ def label(e) -> str | None:
 
 # ---------- Bestandsabgleich ----------
 
-PART = re.compile(r"[(\[]\s*(?:part\s+|teil\s+)?(\d+)\s+(?:of|von)\s+(\d+)\s*[)\]]|\b(?:part|teil)\s+(\d+)\s+(?:of|von)\s+(\d+)\b", re.I)
+PART = re.compile(r"[(\[]\s*(?:part\s+|teil\s+|partie\s+)?(\d+)\s+(?:of|von|sur)\s+(\d+)\s*[)\]]|\b(?:part|teil|partie)\s+(\d+)\s+(?:of|von|sur)\s+(\d+)\b", re.I)
 
 
 def part_of(title: str | None) -> int | None:
@@ -186,7 +186,9 @@ def merge_filter(c, ed):
 MARKERS = [
     (re.compile(r"^(?P<base>.+?)\s*[(\[]\s*(?:narrated|read|performed)\s+by\s+(?P<n>[^)\]]+)[)\]]\s*$", re.I), None),
     (re.compile(r"^(?P<base>.+?)\s*[(\[]\s*(?:gelesen|gesprochen)\s+von\s+(?P<n>[^)\]]+)[)\]]\s*$", re.I), None),
+    (re.compile(r"^(?P<base>.+?)\s*[(\[]\s*lu\s+par\s+(?P<n>[^)\]]+)[)\]]\s*$", re.I), None),
     (re.compile(r"^(?P<base>.+?)\s+[-–]\s+(?:gelesen|gesprochen)\s+von\s+(?P<n>.+)$", re.I), None),
+    (re.compile(r"^(?P<base>.+?)\s+[-–]\s+lu\s+par\s+(?P<n>.+)$", re.I), None),
     (re.compile(r"^(?P<base>.+?)\s+[-–]\s+(?:narrated|read)\s+by\s+(?P<n>.+)$", re.I), None),
     (re.compile(r"^BBC\s+Radio(?:\s*['’]s)?\s+(?P<base>.+)$", re.I), "BBC-Hörspiel"),
     (re.compile(r"^(?P<base>.+?)\s*[(\[][^)\]]*\bBBC\b[^)\]]*[)\]]\s*$", re.I), "BBC-Hörspiel"),
@@ -194,7 +196,7 @@ MARKERS = [
     (re.compile(r"^(?P<base>.+?)\s*[(\[]\s*full[\s-]*cast[^)\]]*[)\]]\s*$", re.I), "Full Cast"),
     (re.compile(r"^(?P<base>.+?)\s*[(\[]\s*(?:hörspiel|hoerspiel|radio\s*(?:drama|play)|full\s*cast|dramati[sz]ed)[^)\]]*[)\]]\s*$", re.I), "Hörspiel"),
     (re.compile(r"^(?P<base>.+?)\s+[-–]\s+(?:das\s+)?hörspiel\s*$", re.I), "Hörspiel"),
-    (re.compile(r"^(?P<base>.+?)\s*[(\[]\s*(?:abridged|gekürzt)\s*[)\]]\s*$", re.I), "Gekürzt"),
+    (re.compile(r"^(?P<base>.+?)\s*[(\[]\s*(?:abridged|gekürzt|abrégé|version abrégée)\s*[)\]]\s*$", re.I), "Gekürzt"),
 ]
 DASH_NAME = re.compile(r"^(?P<base>.+?)\s+[-–]\s+(?P<n>[^-–]+?)\s*$")
 

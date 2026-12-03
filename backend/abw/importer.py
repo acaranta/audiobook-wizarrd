@@ -335,7 +335,7 @@ def metadata(book: dict) -> dict:
         "narrators": [n.strip() for n in (book.get("narrator") or "").split(",") if n.strip()],
         "series": [f"{series} #{seq}" if seq else series] if series else [],
         "publishedYear": (book.get("release_date") or "")[:4] or None, "asin": book.get("asin"),
-        "language": {"en": "English", "de": "German"}[book["lang"]],
+        "language": {"en": "English", "de": "German", "fr": "French"}.get(book["lang"], "English"),
     }
 
 

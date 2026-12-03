@@ -525,7 +525,7 @@ def from_discover(user_id: int, item: dict) -> dict:
     auf die Liste; sonst wird er wie mit «Hinzufügen» in die Bibliothek aufgenommen und danach eingereiht."""
     from . import library
     asin = (item.get("asin") or "").strip()
-    lang = item.get("lang") if item.get("lang") in ("en", "de") else config.main_lang()
+    lang = item.get("lang") if item.get("lang") in config.CONTENT_LANGS else config.main_lang()
     kind = "series" if item.get("kind") == "series" else "book"
     if not asin:
         raise ValueError("Die Audible-Nummer fehlt")

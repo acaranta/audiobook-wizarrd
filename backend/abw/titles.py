@@ -7,13 +7,13 @@ from . import db
 SEP = r"[:\-–—,]"
 EXTRA = r"(?:\s+(?:Legends|Saga|Series|Universe))?"  # «Star Wars Legends» hinter dem Titel
 EDITION = re.compile(r"\b(expanded|extended|unabridged|abridged|dramati[sz]ed|anniversary|special|collector'?s)\s+edition\b"
-                     r"|\((?:unabridged|abridged|ungekürzt|gekürzt)\)", re.I)
+                     r"|\((?:unabridged|abridged|ungekürzt|gekürzt|intégral|abrégé|version intégrale|texte intégral)\)", re.I)
 # Klammern, die eine Ausgabe oder Unterreihe nennen, ohne Bandnummer: «(The High Republic)», «(A Bad Batch Novel)»
-BARE_PAREN = re.compile(r"\s*\((?![^)]*\d)(?![^)]*\b(?:book|band|teil|folge|part|volume|[ivx]+)\b)[^)]*\)", re.I)
-ONLY_NUMBER = re.compile(r"^(?:book|band|teil|folge|part|volume|vol\.?)?\s*[\w.]{0,4}$", re.I)
+BARE_PAREN = re.compile(r"\s*\((?![^)]*\d)(?![^)]*\b(?:book|band|teil|folge|part|volume|tome|livre|partie|[ivx]+)\b)[^)]*\)", re.I)
+ONLY_NUMBER = re.compile(r"^(?:book|band|teil|folge|part|volume|vol\.?|tome|livre|partie)?\s*[\w.]{0,4}$", re.I)
 # Was nach dem Abschneiden kein eigener Titel ist: Bandangabe («Vol. 11 (light novel)», «Buch 2», «(Buch 8)», «III: Jokers Wild»,
 # «9: An Isekai LitRPG»), Satzfortsetzung («und der tanzende Teufel», «and the Prisoner of Azkaban») oder nur ein Genre-Zusatz
-NOT_A_TITLE = re.compile(r"^(?:[^\w]|\d|[IVXLC]+\b(?!')|(?:books?|buch|band|teil|folge|part|arc|vol(?:ume)?)\b\.?"
+NOT_A_TITLE = re.compile(r"^(?:[^\w]|\d|[IVXLC]+\b(?!')|(?:books?|buch|band|teil|folge|part|arc|vol(?:ume)?|tome|livre|partie)\b\.?"
                          r"|(?:the\s+)?(?:complete|enhanced|deluxe|collector'?s|special|anniversary)\b)"
                          r"|litrpg|gamelit|isekai|progression fantasy|light novel|cultivation|\bvol(?:ume)?\.?\s*\d", re.I)
 
@@ -60,7 +60,7 @@ def dup_key(title: str | None, series: str | None) -> str:
     return db.norm(t)
 
 
-GENERIC = {"untitled", "ohnetitel", "tba", "tbd", "unbenannt"}
+GENERIC = {"untitled", "ohnetitel", "tba", "tbd", "unbenannt", "sanstitre"}
 
 
 def same_book(a, b) -> bool:

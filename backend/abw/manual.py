@@ -19,7 +19,7 @@ from . import config, db, plugins, scoring, verify
 SKIP = re.compile(r"^(?:\.abw|@eaDir|#recycle|\.Trash|abw-|incomplete$|_UNPACK_|_FAILED_|\.usenet$)", re.I)
 ASIN = re.compile(r"\[([A-Z0-9]{10})\]")  # Audible-Kennung in eckigen Klammern im Ordnernamen
 OPAQUE = re.compile(r"^[a-z]{2,4}-[0-9a-f]{8}-[0-9a-f-]{20,}$", re.I)  # Ordner fremder Werkzeuge mit Kennung statt Titel
-CD = re.compile(r"^(?:(?:cd|disc|disk|teil|part|tl)\s*[-_.]?\s*\d+\b|\d{1,2}$)", re.I)
+CD = re.compile(r"^(?:(?:cd|disc|disk|disque|teil|part|partie|tl)\s*[-_.]?\s*\d+\b|\d{1,2}$)", re.I)
 MAX_DEPTH = 3
 _cache: dict = {"at": 0.0, "items": []}
 _jobs: dict[str, dict] = {}  # Pfad -> Stand der Kopie

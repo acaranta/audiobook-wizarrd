@@ -16,8 +16,8 @@ from pathlib import Path
 
 from . import audible, bundle, config, db, scoring, verify
 
-HINT = re.compile(r"publisher'?s pack|box(?:ed)? ?set|omnibus|sammelband", re.I)  # nur im Titel; Bandbereiche erkennt span_of
-VOLUME = re.compile(r"\b(?:book|volume|vol|band|buch)\.?\s*0*(\d{1,3})\b", re.I)
+HINT = re.compile(r"publisher'?s pack|box(?:ed)? ?set|omnibus|sammelband|coffret", re.I)  # nur im Titel; Bandbereiche erkennt span_of
+VOLUME = re.compile(r"\b(?:book|volume|vol|band|buch|tome|livre)\.?\s*0*(\d{1,3})\b", re.I)
 EXACT = 180  # Sekunden: so nahe muss eine Grenze ohne Kapiteltitel an der Laufzeit laut Audible liegen
 RETRY_DAYS = 7  # unsichere Fälle nach dieser Zeit neu planen (Audible oder Bestand können sich geändert haben)
 

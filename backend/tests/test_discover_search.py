@@ -33,4 +33,4 @@ def test_audible_suche_filtert_sprache_mischt_und_markiert_bestand(monkeypatch):
     client.get("/api/discover/search", params={"q": "He Who Fights", "lang": "de"})
     assert len([x for x in calls if "keywords" in x[1]]) == 2  # dazu je Sprache einmal der Serienumfang (20.11.)
     assert client.get("/api/discover/search", params={"q": "x", "lang": "en"}).json() == []
-    assert client.get("/api/discover/search", params={"q": "abc", "lang": "fr"}).status_code == 404
+    assert client.get("/api/discover/search", params={"q": "abc", "lang": "it"}).status_code == 404

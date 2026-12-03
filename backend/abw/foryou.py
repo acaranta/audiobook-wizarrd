@@ -40,7 +40,7 @@ def profile(user_id: int | None) -> dict[str, float]:
     if not srcs:
         return {}
     count, total = Counter(), sum(s["weight"] for s in srcs)
-    for lang in ("en", "de"):
+    for lang in config.CONTENT_LANGS:
         firsts = {s["books"][0]["asin"]: s["weight"] for s in srcs if s["books"][0]["lang"] == lang}
         for asin, genres in audible.book_genres(lang, list(firsts)).items():
             for g in set(genres):
@@ -94,7 +94,7 @@ def stars_factor(avg: float) -> float:
 
 
 def _names(text: str | None) -> set[str]:
-    return {db.norm(n) for n in re.split(r",|;|&| and | und ", text or "") if db.norm(n)}
+    return {db.norm(n) for n in re.split(r",|;|&| and | und | et ", text or "") if db.norm(n)}
 
 
 def _groups(user_id: int) -> list[dict]:
@@ -239,7 +239,7 @@ def known_people(srcs: list[dict]) -> tuple[Counter, Counter]:
 def people_bonus(item: dict, authors: Counter, narrators: Counter) -> tuple[float, bool, list[str]]:
     """Zuschlag für Autoren und Sprecher, die du schon gehört hast."""
     a = authors.get(db.norm(abs_mod.primary_author(item.get("author") or "")), 0)
-    raw = [n.strip() for n in re.split(r",|;|&| and | und ", item.get("narrator") or "") if n.strip()]
+    raw = [n.strip() for n in re.split(r",|;|&| and | und | et ", item.get("narrator") or "") if n.strip()]
     hit = [n for n in raw if narrators.get(db.norm(n))]
     bonus = min(AUTHOR_MAX, AUTHOR_BONUS * a) + min(NARRATOR_MAX, NARRATOR_BONUS * sum(narrators[db.norm(n)] for n in hit))
     return bonus, a > 0, hit
@@ -335,7 +335,7 @@ def suggestions(user_id: int | None) -> dict:
 def tag_profile(srcs: list[dict]) -> dict[str, float]:
     """Anteil je Unterart-Tag, gewichtet wie die Serien (Sterne eingerechnet). Allgemeine Tags (Epic, Action) zählen nicht."""
     count, total = Counter(), sum(s["weight"] for s in srcs) or 1
-    for lang in ("en", "de"):
+    for lang in config.CONTENT_LANGS:
         firsts = {}
         for s in srcs:
             b = s["books"][0]
@@ -355,7 +355,7 @@ def tag_profile(srcs: list[dict]) -> dict[str, float]:
 
 def add_tags(items: list[dict], tprof: dict[str, float]) -> None:
     """Tags der Vorschläge holen und den Zuschlag aus dem Tag-Profil auf die Punkte rechnen."""
-    for lang in ("en", "de"):
+    for lang in config.CONTENT_LANGS:
         lst = [i for i in items if i["lang"] == lang and i.get("asin") and audible.ASIN_OK.match(i["asin"])]
         if not lst:
             continue

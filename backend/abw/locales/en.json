@@ -836,5 +836,18 @@
  "Audible kennt diese Serie im eingestellten Store nicht": "Audible does not know this series in the selected store",
  "{0}: unbekannter Audible-Store": "{0}: unknown Audible store",
  "Ungültige Serveradresse in der Anfrage.": "Invalid server address in the request.",
- "{0}: nur Kennungen mit Komma getrennt": "{0}: identifiers separated by commas only"
+ "{0}: nur Kennungen mit Komma getrennt": "{0}: identifiers separated by commas only",
+ "Als französisch gekennzeichnet": "Marked as French",
+ "Bibliothek Französisch": "French library",
+ "Deutsche Ausgabe, gesucht ist Französisch": "German edition, French wanted",
+ "Deutsche Ausgabe, gesucht ist die französische": "German edition, the French one is wanted",
+ "Die französische und die englische Ausgabe heissen gleich, und das EPUB nennt keine Sprache": "The French and English editions have the same title, and the EPUB names no language",
+ "Englische Angaben im Namen ({0}) und nicht als französisch gekennzeichnet": "English terms in the name ({0}) and not marked as French",
+ "Französische Ausgabe, gesucht ist Englisch": "French edition, English wanted",
+ "Originaltitel «{0}» steht im französischen Namen": "Original title “{0}” appears in the French name",
+ "Titel wie in der englischen Fassung und nicht als französisch gekennzeichnet": "Same title as the English edition and not marked as French",
+ "französisch in {0} statt {1} Teile geteilt, Gesamtlaufzeit passt {2}": "French, split into {0} instead of {1} parts, total runtime matches {2}",
+ "{0} ({1}, {2} Band)": "{0} ({1}, {2} volume)",
+ "{0} ({1}, {2} Bände)": "{0} ({1}, {2} volumes)",
+ "Französisch": "French"
 }

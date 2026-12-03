@@ -342,7 +342,7 @@ def norm(text: str | None) -> str:
     """Vergleichsschlüssel: Kleinbuchstaben, ohne Akzente, Artikel und Sonderzeichen."""
     t = unicodedata.normalize("NFKD", (text or "").lower().replace("ß", "ss"))
     t = "".join(ch for ch in t if not unicodedata.combining(ch))
-    t = re.sub(r"\((german|deutsche?|english|englische?) (edition|ausgabe)\)", " ", t)
+    t = re.sub(r"\((german|deutsche?|english|englische?|french) (edition|ausgabe)\)|\(edition francaise\)", " ", t)
     t = re.sub(r"\b(the|a|an|der|die|das|series|saga|serie|reihe|trilogy|trilogie)\b", " ", t)
     return re.sub(r"[^a-z0-9]+", "", t)
 

@@ -1,15 +1,16 @@
 import { Fragment, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { fmtNum, useData, type Flag } from '../api'
+import { ALL_LANGS, fmtNum, langName, useData, type Flag, type Lang } from '../api'
 import { Chip, ErrorBox, LangTag, Page, Section, STATUS } from '../ui'
 import { StarText } from '../Stars'
 import { locale, t } from '../i18n'
 import { dateOrder } from '../dates'
+import { useLangs } from '../session'
 
 interface Tot { books: number; hours: number; gb: number; finished: number; finished_hours: number; epub: number; series: number; missing: number; upcoming: number }
 interface Stats {
-  totals: { en: Tot; de: Tot }; series_total: number; singles: number; without_audible: number
+  totals: { en: Tot; de: Tot; fr?: Tot }; series_total: number; singles: number; without_audible: number
   status: { key: Flag; n: number }[]; added: { month: string; lang: string; n: number }[]; files: { single: number; multi: number }
   top_authors: { name: string; hours: number }[]; top_narrators: { name: string; hours: number }[]
   longest_series: { id: number; name: string; hours: number; editions?: number }[]
@@ -189,24 +190,40 @@ function RatingStats() {
   )
 }
 
+/** Farbe je Sprache in den Monatsbalken */
+const LANG_COLOR: Record<Lang, string> = { en: 'var(--accent)', de: 'var(--info)', fr: 'var(--search)' }
+/** «12 englisch», «3 deutsch», «2 französisch» */
+const langCount = (l: Lang, n: number | string) =>
+  l === 'en' ? t('{{v0}} englisch', { v0: n }) : l === 'de' ? t('{{v0}} deutsch', { v0: n }) : t('{{v0}} französisch', { v0: n })
+
 export default function StatsPage() {
   const { data: s, error, reload } = useData<Stats>('/stats')
+  const inUse = useLangs()
   if (error && !s) return <Page title={t('Statistik')}><ErrorBox message={error} onRetry={reload} /></Page>
   if (!s) return <Page title={t('Statistik')}><div className="skeleton h-64 rounded-2xl" /></Page>
-  const { en, de } = s.totals
+  // Sprachen mit Bibliothek oder mit Büchern im Bestand; fr fehlt bei älteren Servern
+  const langs = ALL_LANGS.filter(l => s.totals[l] && (inUse.includes(l) || s.totals[l].books > 0))
+  const tot = langs.map(l => [l, s.totals[l] as Tot] as const)
+  const sum = (f: (x: Tot) => number) => tot.reduce((a, [, x]) => a + f(x), 0)
+  const split = (f: (x: Tot) => number | string) => tot.map(([l, x]) => langCount(l, f(x))).join(', ')
   const months = [...new Set(s.added.map(a => a.month))].slice(-18)
-  const perMonth = months.map(m => ({ m, en: s.added.find(a => a.month === m && a.lang === 'en')?.n ?? 0, de: s.added.find(a => a.month === m && a.lang === 'de')?.n ?? 0 }))
-  const maxMonth = Math.max(1, ...perMonth.map(p => p.en + p.de))
+  const perMonth = months.map(m => {
+    const n = Object.fromEntries(langs.map(l => [l, s.added.find(a => a.month === m && a.lang === l)?.n ?? 0])) as Record<Lang, number>
+    return { m, n, total: langs.reduce((a, l) => a + n[l], 0) }
+  })
+  const maxMonth = Math.max(1, ...perMonth.map(p => p.total))
+  // Balken von oben nach unten: letzte Sprache oben, Englisch unten
+  const stack = [...langs].reverse()
   return (
     <Page title={t('Statistik')} subtitle={t('Alle Zahlen stammen aus Audiobookshelf und dem Audible-Abgleich')}>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile label={t('Serien')} value={fmtNum(s.series_total)} sub={t('{{v0}} englisch, {{v1}} deutsch', { v0: en.series, v1: de.series })} />
-        <Tile label={t('Bücher')} value={fmtNum(en.books + de.books)} sub={t('{{v0}} englisch, {{v1}} deutsch, davon {{v2}} ohne Serie', { v0: fmtNum(en.books), v1: fmtNum(de.books), v2: fmtNum(s.singles) })} />
-        <Tile label={t('Laufzeit')} value={`${fmtNum(en.hours + de.hours)} h`} sub={t('{{v0}} Tage am Stück', { v0: fmtNum(Math.round((en.hours + de.hours) / 24)) })} />
-        <Tile label={t('Speicher')} value={`${fmtNum(en.gb + de.gb)} GB`} sub={t('{{v0}} Bücher als eine Datei, {{v1}} mit mehreren', { v0: fmtNum(s.files.single), v1: fmtNum(s.files.multi) })} />
-        <Tile label={t('Gehört')} value={fmtNum(en.finished + de.finished)} sub={t('{{v0}} Stunden beendet', { v0: fmtNum(en.finished_hours + de.finished_hours) })} />
-        <Tile label={t('Fehlende Bände')} value={fmtNum(en.missing + de.missing)} sub={t('{{v0}} englisch, {{v1}} deutsch (überwachte Fassungen)', { v0: en.missing, v1: de.missing })} />
-        <Tile label={t('Angekündigt')} value={fmtNum(en.upcoming + de.upcoming)} sub={t('{{v0}} englisch, {{v1}} deutsch', { v0: en.upcoming, v1: de.upcoming })} />
+        <Tile label={t('Serien')} value={fmtNum(s.series_total)} sub={split(x => x.series)} />
+        <Tile label={t('Bücher')} value={fmtNum(sum(x => x.books))} sub={t('{{v0}}, davon {{v1}} ohne Serie', { v0: split(x => fmtNum(x.books)), v1: fmtNum(s.singles) })} />
+        <Tile label={t('Laufzeit')} value={`${fmtNum(sum(x => x.hours))} h`} sub={t('{{v0}} Tage am Stück', { v0: fmtNum(Math.round(sum(x => x.hours) / 24)) })} />
+        <Tile label={t('Speicher')} value={`${fmtNum(sum(x => x.gb))} GB`} sub={t('{{v0}} Bücher als eine Datei, {{v1}} mit mehreren', { v0: fmtNum(s.files.single), v1: fmtNum(s.files.multi) })} />
+        <Tile label={t('Gehört')} value={fmtNum(sum(x => x.finished))} sub={t('{{v0}} Stunden beendet', { v0: fmtNum(sum(x => x.finished_hours)) })} />
+        <Tile label={t('Fehlende Bände')} value={fmtNum(sum(x => x.missing))} sub={t('{{v0}} (überwachte Fassungen)', { v0: split(x => x.missing) })} />
+        <Tile label={t('Angekündigt')} value={fmtNum(sum(x => x.upcoming))} sub={split(x => x.upcoming)} />
         <Tile label={t('Ohne Audible-Abgleich')} value={fmtNum(s.without_audible)} sub={t('Serien, die noch nicht mit Audible abgeglichen sind (Einzelbücher und Titel, die Audible nicht führt, zählen nicht)')} />
       </div>
       <Section title={t('Aktivität')} hint={t('Letzte 24 Stunden und letzte 7 Tage')}><Activity d1={s.activity.d1} d7={s.activity.d7} /></Section>
@@ -217,20 +234,20 @@ export default function StatsPage() {
         <Section title={t('Neu im Bestand pro Monat')} hint={t('Letzte 18 Monate')}>
           <div className="overflow-x-auto rounded-xl border border-line bg-surface p-4">
             <div className="min-w-[540px]">
-            <div className="flex h-44 items-end gap-1.5" role="img" aria-label={t('Neue Bücher pro Monat: {{v0}}', { v0: perMonth.map(p => `${p.m} ${p.en + p.de}`).join(', ') })}>
+            <div className="flex h-44 items-end gap-1.5" role="img" aria-label={t('Neue Bücher pro Monat: {{v0}}', { v0: perMonth.map(p => `${p.m} ${p.total}`).join(', ') })}>
               {perMonth.map(p => (
-                <div key={p.m} className="flex h-full flex-1 flex-col justify-end gap-px" title={t('{{v0}}: {{v1}} englisch, {{v2}} deutsch', { v0: p.m, v1: p.en, v2: p.de })}>
-                  <span className="tabular mb-1 text-center text-[10px] text-faint">{p.en + p.de}</span>
-                  <span className="rounded-t-sm" style={{ height: `${(p.de / maxMonth) * 82}%`, background: 'var(--info)' }} />
-                  <span className={p.de ? '' : 'rounded-t-sm'} style={{ height: `${(p.en / maxMonth) * 82}%`, background: 'var(--accent)' }} />
+                <div key={p.m} className="flex h-full flex-1 flex-col justify-end gap-px" title={t('{{v0}}: {{v1}}', { v0: p.m, v1: langs.map(l => langCount(l, p.n[l])).join(', ') })}>
+                  <span className="tabular mb-1 text-center text-[10px] text-faint">{p.total}</span>
+                  {stack.map(l => (
+                    <span key={l} className={stack.find(x => p.n[x]) === l ? 'rounded-t-sm' : ''} style={{ height: `${(p.n[l] / maxMonth) * 82}%`, background: LANG_COLOR[l] }} />
+                  ))}
                 </div>
               ))}
             </div>
             <div className="mt-2 flex gap-1.5 text-[10px] text-faint">{perMonth.map(p => <span key={p.m} className="tabular flex-1 text-center">{dateOrder() === 'ymd' ? `${p.m.slice(2, 4)}-${p.m.slice(5)}` : `${p.m.slice(5)}/${p.m.slice(2, 4)}`}</span>)}</div>
             </div>
             <p className="mt-3 flex gap-4 text-xs text-muted">
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: 'var(--accent)' }} />{t('Englisch')}</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: 'var(--info)' }} />{t('Deutsch')}</span>
+              {langs.map(l => <span key={l} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: LANG_COLOR[l] }} />{langName(l)}</span>)}
             </p>
           </div>
         </Section>
@@ -244,7 +261,7 @@ export default function StatsPage() {
             <table className="w-full text-left text-sm">
               <thead className="text-xs uppercase tracking-wide text-faint"><tr><th className="px-4 py-3 font-semibold">{t('Sprache')}</th><th className="px-4 py-3 text-right font-semibold">{t('Serien')}</th><th className="px-4 py-3 text-right font-semibold">{t('Bücher')}</th><th className="px-4 py-3 text-right font-semibold">{t('Stunden')}</th><th className="px-4 py-3 text-right font-semibold">{t('Gehört')}</th><th className="px-4 py-3 text-right font-semibold">{t('Mit EPUB')}</th></tr></thead>
               <tbody>
-                {([['en', en], ['de', de]] as const).map(([l, tx]) => (
+                {tot.map(([l, tx]) => (
                   <tr key={l} className="border-t border-line"><td className="px-4 py-2.5"><LangTag lang={l} /></td>
                     <td className="tabular px-4 py-2.5 text-right">{fmtNum(tx.series)}</td><td className="tabular px-4 py-2.5 text-right">{fmtNum(tx.books)}</td>
                     <td className="tabular px-4 py-2.5 text-right">{fmtNum(tx.hours)}</td><td className="tabular px-4 py-2.5 text-right">{fmtNum(tx.finished)}</td><td className="tabular px-4 py-2.5 text-right">{fmtNum(tx.epub)}</td></tr>

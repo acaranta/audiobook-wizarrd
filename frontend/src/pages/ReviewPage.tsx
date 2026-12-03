@@ -24,6 +24,7 @@ interface Bundle {
 }
 interface Review { decide: Dl[]; unsure: Unsure[]; active: Dl[]; history: Dl[]; bundles: Bundle[]; counts: Record<Exclude<Tab, 'pairs' | 'manual'>, number> }
 interface Side { edition_id: number; series_id: number; name: string; lang: string; owned: number; count: number; hours: number; cover: string | null }
+/** de: die übersetzte Fassung (Sprache in de.lang: Deutsch oder Französisch), en: das englische Original; die Schlüssel heissen wie in der API */
 interface Pair { score: number; why: string[]; de: Side; en: Side; rank: number }
 
 const TABS = { decide: t('Entscheiden'), unsure: t('Treffer wählen'), pairs: t('Sprachfassungen'), bundles: t('Sammelbände'), active: t('Unterwegs'), history: t('Verlauf'), manual: t('Handimport') } as const
@@ -248,11 +249,11 @@ function SideInfo({ s }: { s: Side }) {
   )
 }
 
-/** Eine deutsche Fassung mit ihren wahrscheinlichsten englischen Gegenstücken; der beste Vorschlag steht oben. */
+/** Eine übersetzte Fassung (de.lang) mit ihren wahrscheinlichsten englischen Gegenstücken; der beste Vorschlag steht oben. */
 function PairCard({ pairs, onChange }: { pairs: Pair[]; onChange: () => void }) {
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const de = pairs[0].de
+  const translated = pairs[0].de
   const act = async (p: Pair, action: 'link' | 'reject') => {
     if (action === 'link' && !await ask(t('«{{v0}}» und «{{v1}}» auf eine Karte legen? Mit «Trennen» auf der Serienseite lässt sich das rückgängig machen.', { v0: p.de.name, v1: p.en.name }), t('Verknüpfen'))) return
     setBusy(`${action}-${p.en.edition_id}`); setErr(null)
@@ -261,7 +262,7 @@ function PairCard({ pairs, onChange }: { pairs: Pair[]; onChange: () => void }) 
   }
   return (
     <li className="rounded-xl border border-line bg-surface p-4">
-      <SideInfo s={de} />
+      <SideInfo s={translated} />
       <ul className="mt-3 space-y-2">
         {pairs.map(p => (
           <li key={p.en.edition_id} className="rounded-lg bg-surface-2 p-3">
@@ -338,7 +339,7 @@ export default function ReviewPage() {
       {tab === 'pairs' && (pairs.error && !pairs.data ? <ErrorBox message={pairs.error} onRetry={pairs.reload} />
         : !pairs.data ? <div className="skeleton h-64 rounded-2xl" />
         : groups.length === 0
-        ? <Empty title={t('Keine offenen Vorschläge')} text={t('Hier erscheinen deutsche und englische Fassungen desselben Autors, die auf getrennten Karten liegen, aber wahrscheinlich dieselbe Serie sind.')} />
+        ? <Empty title={t('Keine offenen Vorschläge')} text={t('Hier erscheinen übersetzte und englische Fassungen desselben Autors, die auf getrennten Karten liegen, aber wahrscheinlich dieselbe Serie sind.')} />
         : (
           <>
             <p className="mb-3 text-sm text-muted">{t('Diese Fassungen liegen auf getrennten Karten. Laufzeit und Bandzahl sprechen dafür, dass sie zusammengehören. Prüfe den Vorschlag und verknüpfe das richtige Paar.')}</p>

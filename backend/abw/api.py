@@ -261,7 +261,7 @@ def single_groups(user_id: int | None = None, with_books: bool = False) -> dict[
         if states["missing"]:
             flags.add("incomplete")
         langs = []
-        for lang in ("en", "de"):
+        for lang in config.CONTENT_LANGS:
             mine = [(b, st) for b, st in items if b["lang"] == lang]
             if mine:
                 langs.append({"lang": lang, "owned": sum(1 for b, _ in mine if b["owned"]), "total": len(mine),
@@ -347,7 +347,7 @@ class Link(BaseModel):
 
 @app.post("/api/series/{sid}/link")
 def link(sid: int, body: Link):
-    if body.lang not in ("en", "de"):
+    if body.lang not in config.CONTENT_LANGS:
         raise HTTPException(400, "Unbekannte Sprache")
     try:
         audible.link(sid, body.lang, body.series_asin, body.title, "manual")
@@ -377,13 +377,14 @@ def unlink(sid: int, edition_id: int):
 
 
 class Pair(BaseModel):
-    de: int
-    en: int
+    de: int  # übersetzte Fassung (Deutsch oder Französisch); der Name bleibt für bestehende Clients
+    en: int  # englisches Original
 
 
 @app.get("/api/pairs")
 def pairs():
-    """Vorschläge: deutsche und englische Fassung auf getrennten Karten, die wahrscheinlich zusammengehören."""
+    """Vorschläge: übersetzte (deutsche oder französische) und englische Fassung auf getrennten Karten, die wahrscheinlich
+    zusammengehören."""
     return audible.pair_suggestions()
 
 
@@ -1134,7 +1135,7 @@ def config_put(body: ConfigSave):
             if f.kind == "scheme" and (err := folders.problem(value, single=name == "FOLDER_SINGLE")):
                 raise HTTPException(400, i18n.tr(err))
         vals[name] = value
-    before = {lang: getattr(config, f"AUDIBLE_REGION_{lang.upper()}") for lang in ("en", "de")}
+    before = {lang: getattr(config, f"AUDIBLE_REGION_{lang.upper()}") for lang in config.CONTENT_LANGS}
     config.save(db.conn(), vals)
     changed = [lang for lang in before if getattr(config, f"AUDIBLE_REGION_{lang.upper()}") != before[lang]]
     for lang in changed:
@@ -1177,7 +1178,7 @@ def config_test(body: ConfigTest):
         name = body.service[5:]
         if config.FIELDS.get(name, None) is None or config.FIELDS[name].kind != "path":
             raise HTTPException(400, "Unbekannter Ordner")
-        r = setup.folder(v(name), write=name in ("LIBRARY_EN_ROOT", "LIBRARY_DE_ROOT", "LIBRARY_TRASH"))
+        r = setup.folder(v(name), write=name in (*config.LIBRARY_ROOT_FIELDS, "LIBRARY_TRASH"))
         return {**r, "text": i18n.tr(r["text"])}
     if body.service not in tests:
         raise HTTPException(400, "Unbekannter Dienst")
@@ -1694,16 +1695,16 @@ def authors():
     for b in c.execute("SELECT b.author, b.lang, b.edition_id, b.runtime_min, e.series_id FROM book b LEFT JOIN edition e ON e.id=b.edition_id"
                        " WHERE b.owned=1 AND b.author IS NOT NULL"):
         name = abs_mod.primary_author(b["author"])
-        a = out.setdefault(db.norm(name), {"key": db.norm(name), "name": name, "en": 0, "de": 0, "minutes": 0, "series": []})
+        a = out.setdefault(db.norm(name), {"key": db.norm(name), "name": name, "en": 0, "de": 0, "fr": 0, "minutes": 0, "series": []})
         a[b["lang"]] += 1
         a["minutes"] += (b["runtime_min"] or 0) / weight.get(b["series_id"], 1)
     # Autoren hinzugefügter Bücher und Serien ohne Bestand gehören auch dazu (Fehler 20.11.: Biges Jonasson fehlte)
     for r in c.execute("SELECT author FROM book WHERE wanted IS NOT NULL AND owned=0 AND author IS NOT NULL"):
         name = abs_mod.primary_author(r["author"])
-        out.setdefault(db.norm(name), {"key": db.norm(name), "name": name, "en": 0, "de": 0, "minutes": 0, "series": []})
+        out.setdefault(db.norm(name), {"key": db.norm(name), "name": name, "en": 0, "de": 0, "fr": 0, "minutes": 0, "series": []})
     for s in data.values():
         if s["author"] and db.norm(s["author"]) not in out:
-            out[db.norm(s["author"])] = {"key": db.norm(s["author"]), "name": s["author"], "en": 0, "de": 0, "minutes": 0, "series": []}
+            out[db.norm(s["author"])] = {"key": db.norm(s["author"]), "name": s["author"], "en": 0, "de": 0, "fr": 0, "minutes": 0, "series": []}
         a = out.get(db.norm(s["author"]))
         if a:
             a["series"].append({"id": s["id"], "name": s["name"], "cover": s["cover"], "owned": s["owned"], "primary": s["primary"]})
@@ -1719,7 +1720,7 @@ def authors():
         a["hours"] = round(a.pop("minutes") / 60)
         a["series"] = a["series"][:3]
         res.append(a)
-    return sorted(res, key=lambda a: -(a["en"] + a["de"]))
+    return sorted(res, key=lambda a: -sum(a[lang] for lang in config.CONTENT_LANGS))
 
 
 @app.get("/api/authors/duplicates")
@@ -1797,7 +1798,7 @@ def _annotate(items: list[dict], user_id: int | None = None) -> list[dict]:
 @app.get("/api/discover/{kind}/{lang}")
 def discover(kind: str, lang: str, request: Request):
     """Toplisten von Audible; jeder Titel trägt, wie gut er zu den Genres des Benutzers passt."""
-    if kind not in audible.LISTS or lang not in ("en", "de"):
+    if kind not in audible.LISTS or lang not in config.CONTENT_LANGS:
         raise HTTPException(404, "Liste nicht vorhanden")
     try:
         items = [dict(i) for i in audible.discover(kind, lang)]
@@ -2266,9 +2267,9 @@ def discover_foryou(request: Request):
 
 @app.get("/api/discover/search")
 def discover_search(request: Request, q: str = "", lang: str = "all"):
-    """Freie Suche im Audible-Katalog; «all» fragt Audible.com und Audible.de."""
+    """Freie Suche im Audible-Katalog; «all» fragt die Stores aller Sprachen in Gebrauch."""
     langs = tuple(config.LANGS) if lang == "all" else (lang,)
-    if any(l not in ("en", "de") for l in langs):
+    if any(l not in config.CONTENT_LANGS for l in langs):
         raise HTTPException(404, "Sprache nicht vorhanden")
     try:
         found = [audible.search(q, l) for l in langs]
@@ -2558,7 +2559,7 @@ def stats(request: Request):
     c = db.conn()
     data = load()
     tot = {}
-    for lang in ("en", "de"):
+    for lang in config.CONTENT_LANGS:
         # «Gehört» zählt für den angemeldeten Benutzer
         r = c.execute("SELECT COUNT(*) n, COALESCE(SUM(b.runtime_min),0) m, COALESCE(SUM(b.size),0) s, COALESCE(SUM(p.finished),0) f, COALESCE(SUM(b.epub),0) eb,"
                       " COALESCE(SUM(CASE WHEN p.finished=1 THEN b.runtime_min END),0) fm FROM book b"

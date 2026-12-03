@@ -836,5 +836,18 @@
  "«{0}», Band {1}": "« {0} », tome {1}",
  "«{0}»: {1} Dateien zu einer M4B ({2} Bücher offen)": "« {0} » : {1} fichiers en un M4B ({2} livres restants)",
  "Ändernde Werkzeuge sind in ABW nicht freigeschaltet": "Les outils qui modifient des données ne sont pas activés dans ABW",
- "Übernatürliches": "Surnaturel"
+ "Übernatürliches": "Surnaturel",
+ "Als französisch gekennzeichnet": "Indiqué comme français",
+ "Bibliothek Französisch": "Bibliothèque française",
+ "Deutsche Ausgabe, gesucht ist Französisch": "Édition allemande, le français est recherché",
+ "Deutsche Ausgabe, gesucht ist die französische": "Édition allemande, l'édition française est recherchée",
+ "Die französische und die englische Ausgabe heissen gleich, und das EPUB nennt keine Sprache": "Les éditions française et anglaise portent le même titre, et l'EPUB n'indique aucune langue",
+ "Englische Angaben im Namen ({0}) und nicht als französisch gekennzeichnet": "Termes anglais dans le nom ({0}) et pas indiqué comme français",
+ "Französische Ausgabe, gesucht ist Englisch": "Édition française, l'anglais est recherché",
+ "Originaltitel «{0}» steht im französischen Namen": "Le titre original « {0} » figure dans le nom français",
+ "Titel wie in der englischen Fassung und nicht als französisch gekennzeichnet": "Même titre que l'édition anglaise et pas indiqué comme français",
+ "französisch in {0} statt {1} Teile geteilt, Gesamtlaufzeit passt {2}": "français, découpé en {0} parties au lieu de {1}, la durée totale correspond {2}",
+ "{0} ({1}, {2} Band)": "{0} ({1}, {2} tome)",
+ "{0} ({1}, {2} Bände)": "{0} ({1}, {2} tomes)",
+ "Französisch": "Français"
 }

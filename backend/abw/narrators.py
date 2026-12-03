@@ -6,7 +6,7 @@ Sprecher markiert haben. Der Name muss so geschrieben sein wie bei Audible; verg
 """
 from datetime import datetime, timezone
 
-from . import audible, db, notifications
+from . import audible, config, db, notifications
 
 
 def _now() -> str:
@@ -46,7 +46,7 @@ def check(progress=lambda msg: None) -> str:
         progress(f"{i} von {len(who)}: {name}")
         key = db.norm(name)
         first = not c.execute("SELECT 1 FROM narrator_seen WHERE narrator=? LIMIT 1", (key,)).fetchone()
-        for lang in ("en", "de"):
+        for lang in dict.fromkeys(("en", "de", *config.LANGS)):  # Französisch nur mit eigener Bibliothek
             try:
                 found = titles(name, lang)
             except Exception:  # noqa: BLE001 - Audible kurz weg: beim nächsten Lauf

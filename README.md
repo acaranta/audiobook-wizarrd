@@ -124,13 +124,13 @@ Audiobookshelf account, so other clients keep working side by side.
 ### 📚 Library – every series, complete
 - **Every series with all its volumes** from the public Audible catalogue (audible.com and audible.de): covers, release dates, runtimes, narrators
 - **Status at a glance:** complete, incomplete, new book coming, actively searching, downloading, in review
-- **English and German editions on one card**, plus alternative recordings (full cast, dramatized, other narrators) as their own rows
+- **English, German and French editions on one card**, plus alternative recordings (full cast, dramatized, other narrators) as their own rows
 - **Standalone books** grouped per author, **omnibus editions** recognised and not counted as missing volumes
 - **Filters** by language, status, genre, tag and who requested it; **sort** by name, recently added, missing volumes, next release,
   length – tucked behind one floating filter button, only the search stays at the top. The first cards from last time appear instantly
 - **Series page:** every volume with your rating, listened state, EPUB, a manual or automatic search button and per-series automation;
   tap a cover to play that volume in the player
-- **Authors:** all authors with books in German and English, and how many more series Audible has from them; **merge authors**
+- **Authors:** all authors with books in English, German or French, and how many more series Audible has from them; **merge authors**
   Audible lists under several spellings (with suggestions)
 - **Ended series:** mark a series as ended by the author – it shows as such and Audible is only checked monthly; a new volume lifts the mark
 
@@ -363,7 +363,7 @@ Open **`http://<your-server>:8790`** and follow the setup wizard:
 
 1. **Account** – create an admin (or skip: then ABW is only reachable from your home network; headless setup below)
 2. **Audiobookshelf** – address and API key: test and save *(required)*
-3. **Libraries** – pick your English and/or German library from the list (no IDs to look up), plus their folders as ABW
+3. **Libraries** – pick your English, German and/or French library from the list (no IDs to look up), plus their folders as ABW
    sees them (default `/library-root/audiobooks-en` and `-de`, only asked for languages you picked) *(required)*
 4. **Folder structure** – how new books are filed (see below)
 5. **Prowlarr** – test the connection, tick the indexers ABW may use
@@ -429,7 +429,7 @@ There are two layers:
 | Variable | Mounted at | What it is |
 |---|---|---|
 | `ABW_DATA` | `/data` | Database, keys, caches. **Back this up.** |
-| `MUSIC_ROOT_HOST` | `/library-root` | Folder containing your library folders (`LIBRARY_EN_DIR`, `LIBRARY_DE_DIR`) and the trash |
+| `MUSIC_ROOT_HOST` | `/library-root` | Folder containing your library folders (`LIBRARY_EN_DIR`, `LIBRARY_DE_DIR`, `LIBRARY_FR_DIR`) and the trash |
 | `USENET_COMPLETE_HOST` | `/usenet-complete` | SABnzbd's finished folder for ABW's category |
 | `TORRENT_COMPLETE_HOST` | `/torrent-complete` | qBittorrent's save folder for ABW (`QBIT_SAVE_ROOT` is the same folder as qBittorrent sees it) |
 | `WHISPER_MODELS_HOST` | `/models/whisper` | Optional cache for the speech model |
@@ -439,7 +439,7 @@ There are two layers:
 finished torrents running; ABW then leaves the torrent and its folder to your download client (or a tool like Cleanuparr) and only
 tidies the folder up once the torrent is gone. *Use hard links instead of copies* files a book without taking extra space. Hard
 links only work within one file system **and one mount**: mount a common parent folder (e.g. `/mnt/user/data:/media`) and point
-the library folders and the torrent folder (`LIBRARY_EN_ROOT`, `LIBRARY_DE_ROOT`, `TORRENT_COMPLETE_ROOT`) at folders inside it,
+the library folders and the torrent folder (`LIBRARY_EN_ROOT`, `LIBRARY_DE_ROOT`, `LIBRARY_FR_ROOT`, `TORRENT_COMPLETE_ROOT`) at folders inside it,
 as with Sonarr. With separate mounts ABW copies instead. Both are also available as `ABW_TORRENT_SEED=1` and `ABW_IMPORT_HARDLINK=1`.
 
 ABW runs as `ABW_UID:ABW_GID` (Compose, default `1000:1000`) or as `PUID:PGID` (prebuilt image, e.g. `99:100` on Unraid) – make sure that user may read the download folders and write to the library. With `PUID`, ABW takes ownership of `/data` on start; other folders are never changed.
@@ -581,7 +581,8 @@ manual import recognises the `[ASIN]` in folder names.
 <details>
 <summary><b>Which languages and Audible regions are supported?</b></summary>
 
-English (audible.com) and German (audible.de) libraries – one Audiobookshelf library per language, each optional.
+English (audible.com), German (audible.de) and French (audible.fr) libraries – one Audiobookshelf library per language, each optional.
+French editions are paired with their English originals the same way German ones are.
 The interface is available in English, German and French. More regions are possible; open an issue if you need one.
 </details>
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Ban, ChevronDown, Download, Eye, EyeOff, Loader2, RefreshCw, Search, X } from 'lucide-react'
-import { api, fmtDate, fmtDateTime, type Book } from './api'
+import { api, fmtDate, fmtDateTime, langName, type Book } from './api'
 import { Button, ErrorBox, tell } from './ui'
 import { locale, t } from './i18n'
 import { fmtTime, weekday } from './dates'
@@ -26,7 +26,6 @@ const VERDICT = {
   unsicher: { label: t('Unsicher'), color: 'var(--warn)' },
   verworfen: { label: t('Verworfen'), color: 'var(--faint)' },
 }
-const LANG: Record<string, string> = { en: t('Englisch'), de: t('Deutsch') }
 const DAY = 86_400_000
 // Kleinbuchstaben ohne Akzente und Satzzeichen, damit «Spider-Man» auch «spider man» findet
 const fold = (tx: string) => tx.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
@@ -160,7 +159,7 @@ export function SearchDialog({ books, initial, onClose, onStarted, kind = 'audio
                 {info.author && <span>{info.author}</span>}
                 {info.series && <span>{info.series}{info.sequence ? t(' · Band {{v0}}', { v0: info.sequence }) : ''}</span>}
                 {info.narrator && <span>{t('gelesen von')}{' '}{info.narrator}</span>}
-                {info.lang && <span>{LANG[info.lang] ?? info.lang}</span>}
+                {info.lang && <span>{langName(info.lang)}</span>}
                 {info.release_date && <span>{t('erschienen')}{' '}{fmtDate(info.release_date)}</span>}
               </p>
             )}

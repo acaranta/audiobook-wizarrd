@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { useData } from '../api'
+import { ALL_LANGS, langWord, useData } from '../api'
 import { ErrorBox, Page } from '../ui'
 import { useAdmin } from '../session'
 import { locale, t } from '../i18n'
@@ -102,10 +102,12 @@ function cards(w: W): { kicker: string; body: React.ReactNode }[] {
     {w.streak > 1 && <Line>{t('Längste Serie: {{v0}} Tage am Stück.', { v0: w.streak })}</Line>}
     {w.best_day && <Line>{t('Rekordtag: {{v0}} mit {{v1}} Stunden.', { v0: day(w.best_day.day), v1: n(w.best_day.hours) })}</Line>}
   </> })
-  const de = w.langs.de ?? 0, en = w.langs.en ?? 0
-  if (de + en > 0) out.push({ kicker: t('Deutsch und Englisch'), body: <>
-    <Big>{t('{{v0}} % Englisch', { v0: Math.round((en / (de + en)) * 100) })}</Big>
-    <Line>{t('{{v0}} Stunden Englisch, {{v1}} Stunden Deutsch.', { v0: n(en), v1: n(de) })}</Line>
+  // Stunden je Sprache, meistgehörte zuerst
+  const byLang = ALL_LANGS.map(l => [l, w.langs[l] ?? 0] as const).filter(([, h]) => h > 0).sort((a, b) => b[1] - a[1])
+  const langHours = byLang.reduce((a, [, h]) => a + h, 0)
+  if (langHours > 0) out.push({ kicker: t('Sprachen'), body: <>
+    <Big>{t('{{v0}} % {{v1}}', { v0: Math.round((byLang[0][1] / langHours) * 100), v1: langWord(byLang[0][0]) })}</Big>
+    <Line>{byLang.map(([l, h]) => t('{{v0}} Stunden {{v1}}', { v0: n(h), v1: langWord(l) })).join(', ')}.</Line>
   </> })
   out.push({ kicker: t('Das war {{v0}}', { v0: w.year }), body: <>
     <Big>{t('Danke fürs Zuhören!')}</Big>

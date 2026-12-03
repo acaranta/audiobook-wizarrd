@@ -11,6 +11,7 @@ def client(monkeypatch):
     db.init()
     monkeypatch.delenv("AUDIBLE_REGION_EN", raising=False)
     monkeypatch.delenv("AUDIBLE_REGION_DE", raising=False)
+    monkeypatch.delenv("AUDIBLE_REGION_FR", raising=False)
     config.reload(db.conn())
     monkeypatch.setattr("abw.tasks.request", lambda key: None)
     yield TestClient(app)
@@ -20,9 +21,9 @@ def client(monkeypatch):
 
 
 def test_grundwerte_wie_bisher(client):
-    assert config.MARKETPLACE == {"en": "https://api.audible.com", "de": "https://api.audible.de"}
-    assert config.ABS_PROVIDER == {"en": "audible", "de": "audible.de"}
-    assert client.get("/api/auth/state").json()["audible_sites"] == {"en": "audible.com", "de": "audible.de"}
+    assert config.MARKETPLACE == {"en": "https://api.audible.com", "de": "https://api.audible.de", "fr": "https://api.audible.fr"}
+    assert config.ABS_PROVIDER == {"en": "audible", "de": "audible.de", "fr": "audible.fr"}
+    assert client.get("/api/auth/state").json()["audible_sites"] == {"en": "audible.com", "de": "audible.de", "fr": "audible.fr"}
 
 
 def test_leere_variable_gilt_als_grundwert(monkeypatch):
@@ -47,7 +48,7 @@ def test_store_waehlen_und_neu_zuordnen(client):
     assert client.put("/api/config", json={"values": {"AUDIBLE_REGION_EN": "mars"}}).status_code == 400
     assert client.put("/api/config", json={"values": {"AUDIBLE_REGION_EN": "uk"}}).status_code == 200
     assert config.MARKETPLACE["en"] == "https://api.audible.co.uk" and config.ABS_PROVIDER["en"] == "audible.uk"
-    assert config.AUDIBLE_SITE == {"en": "audible.co.uk", "de": "audible.de"}
+    assert config.AUDIBLE_SITE == {"en": "audible.co.uk", "de": "audible.de", "fr": "audible.fr"}
     rows = {r["id"]: r for r in c.execute("SELECT id, audible_asin, synced_at FROM edition")}
     assert rows[owned]["audible_asin"] is None and rows[owned]["synced_at"] is None  # über den Bestand neu zuordnen
     assert rows[added]["audible_asin"] == "B0SERIES02" and rows[added]["synced_at"] is None  # ohne Bestand: Serie bleibt

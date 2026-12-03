@@ -385,7 +385,7 @@ def sync_authors(progress=lambda msg: None, max_age_days: float = 7) -> str:
             if known and e["series_asin"] not in before:  # nicht bei der ersten Abfrage eines Autors
                 from . import notifications
                 notifications.emit("new_series", "Neue Serie von " + author,
-                                   f"{e['series_title']} ({'Deutsch' if lang == 'de' else 'Englisch'}, {len(e['seqs'])} {'Band' if len(e['seqs']) == 1 else 'Bände'})",
+                                   f"{e['series_title']} ({config.LANG_NAME[lang]}, {len(e['seqs'])} {'Band' if len(e['seqs']) == 1 else 'Bände'})",
                                    f"/autor/{key}", f"new_series:{lang}:{e['series_asin']}", e["cover_url"], author_key=key)
         c.execute("INSERT OR REPLACE INTO author_fetch VALUES(?,?,?)", (key, lang, _now()))
         c.execute("COMMIT")
@@ -396,10 +396,10 @@ def sync_authors(progress=lambda msg: None, max_age_days: float = 7) -> str:
 
 
 def _loose(title: str | None) -> str:
-    """Vergleichsschlüssel ohne Zusätze wie «[German Edition]» oder «-Serie»."""
+    """Vergleichsschlüssel ohne Zusätze wie «[German Edition]», «(édition française)» oder «-Serie»."""
     import re
-    t = re.sub(r"[\[(][^\])]*(edition|ausgabe)[^\])]*[\])]", " ", (title or "").lower())
-    return db.norm(re.sub(r"-(serie|reihe)\b", " ", t))
+    t = re.sub(r"[\[(][^\])]*(edition|ausgabe|édition)[^\])]*[\])]", " ", (title or "").lower())
+    return db.norm(re.sub(r"-(serie|reihe|série)\b", " ", t))
 
 
 def _runtime(lang: str, asin: str | None) -> int | None:
@@ -436,8 +436,8 @@ def remainder(series_id: int, lang: str) -> dict | None:
 
 
 def remainder_confirmed(r: dict) -> bool:
-    """Zusatzprüfung vor dem automatischen Verknüpfen: Die Übersetzung hat nicht mehr Bände als das Original (Englisch),
-    und der erste Band ist ähnlich lang (deutsche Fassungen sind meist etwas länger)."""
+    """Zusatzprüfung vor dem automatischen Verknüpfen: Die Übersetzung (Deutsch oder Französisch) hat nicht mehr Bände
+    als das Original (Englisch), und der erste Band ist ähnlich lang (Übersetzungen sind meist etwas länger)."""
     en_count, de_count = (r["own_count"], r["book_count"]) if r["own_lang"] == "en" else (r["book_count"], r["own_count"])
     if de_count > en_count:
         return False
@@ -458,14 +458,15 @@ def remainder_confirmed(r: dict) -> bool:
 
 def auto_link() -> int:
     """Serie desselben Autors in der anderen Sprache als zweite Fassung anhängen: bei gleichem Namen (auch mit Zusatz wie
-    «[German Edition]») oder, bei anderem Titel, wenn sie die einzige offene Serie des Autors ist und die Zusatzprüfung besteht."""
+    «[German Edition]») oder, bei anderem Titel, wenn sie die einzige offene Serie des Autors ist und die Zusatzprüfung besteht.
+    Verknüpft wird immer Übersetzung mit englischem Original: eine englische Serie sucht ihre deutsche Fassung (und die
+    französische, wenn es eine französische Bibliothek gibt), eine deutsche oder französische Serie ihr Original."""
     c = db.conn()
     n = 0
     rows = c.execute(
         "SELECT s.id, s.name, s.norm, GROUP_CONCAT(DISTINCT e.lang) langs FROM series s JOIN edition e ON e.series_id=s.id AND e.variant IS NULL"
         " GROUP BY s.id HAVING COUNT(*)=1").fetchall()
-    for s in rows:
-        other = "de" if s["langs"] == "en" else "en"
+    for s, other in ((s, o) for s in rows for o in _others(s["langs"])):
         try:
             cands = candidates(s["id"], other)
             hit = next((x for x in cands if db.norm(x["series_title"]) == s["norm"]), None) \
@@ -481,6 +482,11 @@ def auto_link() -> int:
         except ValueError:
             continue  # inzwischen anders verknüpft
     return n
+
+
+def _others(lang: str) -> list[str]:
+    """Sprachen, in denen auto_link() die zweite Fassung einer Serie in «lang» sucht."""
+    return ["de"] + (["fr"] if "fr" in config.LANGS else []) if lang == "en" else ["en"]
 
 
 # ---------- Sprachpaare zum Bestätigen ----------
@@ -508,21 +514,23 @@ def _pair_data(c) -> dict[int, dict]:
 
 
 def pair_score(de: dict, en: dict) -> tuple[int, list[str]]:
-    """Wie gut passen eine deutsche und eine englische Fassung zusammen? Punkte 0 bis 100 und die Gründe dafür.
-    Übersetzungen sind meist etwas länger als das Original (Verhältnis 0,85 bis 1,5); geteilte Bände passen nur gesamt."""
+    """Wie gut passen eine übersetzte (deutsche oder französische, hier «de») und eine englische Fassung zusammen?
+    Punkte 0 bis 100 und die Gründe dafür. Übersetzungen sind meist etwas länger als das Original (Verhältnis 0,85 bis
+    1,5); geteilte Bände passen nur gesamt."""
     score, why = 0, []
+    german = de["e"]["lang"] == "de"
     hint = re.search(r"\[([^\]]+)\]", de["e"]["name"])
-    if hint and "edition" not in hint.group(1).lower() and _loose(hint.group(1)) == _loose(en["e"]["name"]):
+    if hint and not re.search(r"edition|édition", hint.group(1).lower()) and _loose(hint.group(1)) == _loose(en["e"]["name"]):
         score += 60
-        why.append(f"Originaltitel «{hint.group(1)}» steht im deutschen Namen")
+        why.append(f"Originaltitel «{hint.group(1)}» steht im {'deutschen' if german else 'französischen'} Namen")
     common = sorted(set(de["rt"]) & set(en["rt"]))
     ok = [s for s in common if 0.85 <= de["rt"][s] / en["rt"][s] <= 1.5]
     total_ok = bool(de["total"] and en["total"] and 0.85 <= de["total"] / en["total"] <= 1.5)
     hours = f"({round(de['total'] / 60)} h zu {round(en['total'] / 60)} h)"
     split = en["count"] >= 2 and de["count"] >= 1.3 * en["count"]
     if split and total_ok and len(ok) < 0.5 * len(common):
-        score += 55  # deutsche Ausgabe in mehr Teile geteilt: Bände passen einzeln nicht, zusammen schon
-        why.append(f"deutsch in {de['count']} statt {en['count']} Teile geteilt, Gesamtlaufzeit passt {hours}")
+        score += 55  # Übersetzung in mehr Teile geteilt: Bände passen einzeln nicht, zusammen schon
+        why.append(f"{'deutsch' if german else 'französisch'} in {de['count']} statt {en['count']} Teile geteilt, Gesamtlaufzeit passt {hours}")
     elif len(common) >= 2:
         # Anteil gleich langer Bände, gewichtet mit der Abdeckung der deutschen Fassung (Übersetzungen hinken oft hinterher)
         score += round(70 * len(ok) / len(common) * min(1, len(common) / de["count"]))
@@ -542,13 +550,13 @@ def pair_score(de: dict, en: dict) -> tuple[int, list[str]]:
 
 
 def pair_suggestions(limit_per: int = 3) -> list[dict]:
-    """Deutsche und englische Fassung desselben Autors auf getrennten Karten, die wahrscheinlich zusammengehören.
-    Abgelehnte Paare kommen nicht wieder."""
+    """Übersetzte (deutsche oder französische) und englische Fassung desselben Autors auf getrennten Karten, die
+    wahrscheinlich zusammengehören. Abgelehnte Paare kommen nicht wieder. Im Ergebnis steht die Übersetzung unter «de»."""
     c = db.conn()
     data = _pair_data(c)
     rejected = {r["key"] for r in c.execute("SELECT key FROM cache WHERE key LIKE 'pairno:%'")}
     by_de: dict[int, list] = {}
-    for d in (x for x in data.values() if x["e"]["lang"] == "de" and x["authors"]):
+    for d in (x for x in data.values() if x["e"]["lang"] != "en" and x["authors"]):
         for e in (x for x in data.values() if x["e"]["lang"] == "en" and x["authors"] & d["authors"]):
             if f"pairno:{d['e']['id']}:{e['e']['id']}" in rejected:
                 continue

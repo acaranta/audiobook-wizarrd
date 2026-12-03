@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, BookOpen, FileAudio, Check, CheckCircle2, ChevronDown, ChevronUp, CircleHelp, ExternalLink, Eye, EyeOff, Headphones, Link2, ListFilter, Loader2, Play, RefreshCw, Search, SkipForward, Unlink, WandSparkles, X } from 'lucide-react'
-import { api, fmtDate, fmtRuntime, useData, type Book, type CanMark, type Candidate, type Edition, type Lang, type SeriesDetail } from '../api'
+import { api, fmtDate, fmtRuntime, langName, langWord, useData, type Book, type CanMark, type Candidate, type Edition, type Lang, type SeriesDetail } from '../api'
 import { Badge, Button, Cover, ErrorBox, LangTag, Page, Section, ask, shownFlags, tell } from '../ui'
 import { SearchDialog } from '../SearchDialog'
 import { Switch } from '../Automation'
@@ -21,7 +21,6 @@ const DL_TEXT: Record<string, string> = {
   imported: t('Abgelegt, wartet auf Audiobookshelf.'),
 }
 
-const LANG_NAME: Record<Lang, string> = { en: t('Englisch'), de: t('Deutsch') }
 
 async function convertBook(b: Book) {
   const p = await api<{ files: number; bytes: number; target: string; problems: string[] }>(`/books/${b.id}/convert`)
@@ -245,7 +244,7 @@ function EditionPanel({ e, sid, absUrl, canUnlink, canMark, onChange, onSearch }
     <section className="mt-8">
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <LangTag lang={e.lang} />
-        <h2 className="text-lg font-semibold">{e.variant ? t('{{v0}} · {{v1}}', { v0: LANG_NAME[e.lang], v1: e.variant }) : e.name}</h2>
+        <h2 className="text-lg font-semibold">{e.variant ? t('{{v0}} · {{v1}}', { v0: langName(e.lang), v1: e.variant }) : e.name}</h2>
         {e.variant && <span className="text-sm text-faint" title={t('Serie in Audiobookshelf')}>{e.name}</span>}
         <span className="tabular text-sm text-muted">
           {e.owned} {t('von')}{' '}{e.audible_asin ? e.total : '?'} {t('vorhanden')}{e.upcoming ? t(', {{v0}} angekündigt', { v0: e.upcoming }) : ''}
@@ -288,10 +287,10 @@ function Candidates({ lang, items, sid, onChange }: { lang: Lang; items: Candida
     catch (e) { setErr(t('Die Verknüpfung hat nicht geklappt. {{v0}}', { v0: (e as Error).message })) } finally { setBusy(null) }
   }
   return (
-    <Section title={t('{{v0}}e Fassung', { v0: LANG_NAME[lang] })} hint={t('Noch nicht verknüpft')}>
+    <Section title={t('Fassung auf {{v0}}', { v0: langWord(lang) })} hint={t('Noch nicht verknüpft')}>
       {items.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line px-4 py-6 text-sm text-muted">
-          {t('Bei Audible ist unter diesem Autor keine')}{' '}{LANG_NAME[lang].toLowerCase()}{t('e Serie gefunden worden. Der Autorenkatalog wird täglich neu geprüft.')}
+          {t('Bei Audible ist unter diesem Autor keine Serie auf {{v0}} gefunden worden. Der Autorenkatalog wird täglich neu geprüft.', { v0: langWord(lang) })}
         </p>
       ) : (
         <>
@@ -393,7 +392,7 @@ export default function SeriesDetailPage() {
             </div>
             <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
               {s.editions.map(e => (
-                <div key={e.id}><dt className="text-faint">{LANG_NAME[e.lang]}{e.variant ? t(' · {{v0}}', { v0: e.variant }) : ''}</dt><dd className="tabular font-semibold">{e.owned} {t('von')}{' '}{e.audible_asin ? e.total : '?'} {t('Bänden')}</dd></div>
+                <div key={e.id}><dt className="text-faint">{langName(e.lang)}{e.variant ? t(' · {{v0}}', { v0: e.variant }) : ''}</dt><dd className="tabular font-semibold">{e.owned} {t('von')}{' '}{e.audible_asin ? e.total : '?'} {t('Bänden')}</dd></div>
               ))}
               <div><dt className="text-faint">{t('Laufzeit im Bestand')}</dt><dd className="tabular font-semibold">{s.hours} {t('Stunden')}{s.hours_editions && s.hours_editions > 1 ? <span className="font-normal text-muted"> {t('(Mittel aus')}{' '}{s.hours_editions} {t('Fassungen)')}</span> : null}</dd></div>
               <div><dt className="text-faint">{t('Gehört')}</dt><dd className="tabular font-semibold">{s.listened} {t('von')}{' '}{s.owned}</dd></div>

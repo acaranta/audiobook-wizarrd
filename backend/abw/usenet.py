@@ -33,13 +33,13 @@ def sab_configured() -> bool:
 
 def subtitle_series(subtitle: str, seq: str) -> str | None:
     """Serienname aus dem Untertitel, wenn dort die Bandnummer steht: «System-Apokalypse – Gnadenlos 1»,
-    «Ein Dark Fantasy Abenteuer (Das Große Spiel, Buch 8)», «(Fair Quest Buch 1)». Freistehende Striche werden zu Leerzeichen,
+    «Ein Dark Fantasy Abenteuer (Das Große Spiel, Buch 8)», «(Fair Quest Buch 1)», «La Passe-miroir, Tome 2». Freistehende Striche werden zu Leerzeichen,
     weil ein Suchwort mit «-» davor bei manchen Indexern als Ausschluss gilt; «System-Apokalypse» bleibt (manche Seiten finden nur so)."""
     if not seq.isdigit():
         return None
     sub = re.sub(r"\s*\[[^\]]*\]", "", subtitle)  # englische Fassung in eckigen Klammern
     for part in re.findall(r"\(([^()]*)\)", sub) + [sub]:
-        m = re.match(rf"^\s*(.+?)[,\s]+(?:(?:Buch|Band|Teil|Folge|Book)\s*)?0*{int(seq)}\s*$", part, re.I)
+        m = re.match(rf"^\s*(.+?)[,\s]+(?:(?:Buch|Band|Teil|Folge|Book|Tome|Livre)\s*)?0*{int(seq)}\s*$", part, re.I)
         if m:
             name = re.sub(r"\s+", " ", re.sub(r"\s+[-–—]\s+|:", " ", m.group(1))).strip(" ,")
             if len(name) > 2 and not name.isdigit():

@@ -2,7 +2,8 @@
 import re
 import unicodedata
 
-STOP = frozenset("the a an of and in to for at on der die das des dem den ein eine und von zu im am book band volume vol teil".split())
+STOP = frozenset("the a an of and in to for at on der die das des dem den ein eine und von zu im am book band volume vol teil "
+                 "le la les un une du et au aux tome livre".split())
 # «ungekrzt»: Umlaut beim Hochladen verloren. «Sammelpack», «Folge»: nur in deutschen Releases üblich
 GERMAN = frozenset("german deutsch ger hoerbuch horbuch ungekurzt gekurzt ungekuerzt gekuerzt ungekrzt gekrzt sammelpack sammelband sammelbox "
                    "gesamtausgabe komplettausgabe komplettpaket gesamtpaket folge folgen".split())
@@ -10,13 +11,19 @@ GERMAN = frozenset("german deutsch ger hoerbuch horbuch ungekurzt gekurzt ungeku
 # Ohne «die», «den», «des», «von»: kommen in englischen Titeln und Namen vor
 GERMAN_SMALL = frozenset("und das dem der eine vom zum zur".split())
 ENGLISH = frozenset("book books unabridged abridged narrated adventure novel".split())  # in deutschen Releases: Band, Teil, Folge, ungekürzt
+# Französische Releases: «FRENCH», «VF» (version française), «Livre audio» (siehe french_marked()), Szene-Kürzel «-FR-»
+FRENCH = frozenset("french francais vf vff audiolivre livreaudio".split())
+# Kleine französische Wörter im Releasenamen einer englischen Ausgabe; ohne «le», «la», «de», «du»: Namen wie «Le Guin»
+FRENCH_SMALL = frozenset("les aux une dans pour avec".split())
 FOREIGN = {"svensk": "Schwedisch", "se": "Schwedisch", "espanol": "Spanisch", "spanish": "Spanisch", "es": "Spanisch",
            "french": "Französisch", "francais": "Französisch", "fr": "Französisch", "italian": "Italienisch",
            "italiano": "Italienisch", "dutch": "Niederländisch", "nl": "Niederländisch", "polish": "Polnisch",
            "pl": "Polnisch", "utgaava": "Schwedisch", "neutro": "Spanisch"}
 NOT_AUDIO = re.compile(r"\b(epub|pdf|mobi|azw3?|ebook|cbz|cbr|retail epub)\b", re.I)
-DRAMA = re.compile(r"\b(graphic ?audio|immersion tunnel|dramati[sz]ed|dramati[sz]ation|horspiel|hoerspiel|full cast|bbc|radio (?:drama|play)|drama|adapted)\b", re.I)
-COUNT_WORD = r"(?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|zwei|drei|vier|funf|sechs|sieben|acht|neun|zehn)"
+DRAMA = re.compile(r"\b(graphic ?audio|immersion tunnel|dramati[sz]ed|dramati[sz]ation|horspiel|hoerspiel|full cast|bbc|radio (?:drama|play)|drama|adapted"
+                   r"|fiction (?:audio|sonore)|piece radiophonique)\b", re.I)
+COUNT_WORD = r"(?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|zwei|drei|vier|funf|sechs|sieben|acht|neun|zehn" \
+             r"|deux|trois|quatre|cinq|sept|huit|neuf|dix)"
 # Begriffe, die auf mehrere Bände in einem Download deuten (Auswertung der Downloads 11.-17.11.2026)
 MULTI_WORD = re.compile(
     r"\b(complete|collection|box ?set|boxed set|omnibus|sammlung|gesamtausgabe|"
@@ -25,9 +32,12 @@ MULTI_WORD = re.compile(
     r"(?:complete|full|entire|whole) series|series complete|gesamte serie|komplette serie|komplette reihe|"
     r"batch|bundle|anthology|anthologie|compilation|"
     r"all " + COUNT_WORD + r" (?:books|novels|volumes|parts)|alle " + COUNT_WORD + r" (?:bande|bucher|teile|folgen)|"
+    # Französisch: «Coffret», «les trois tomes»; nicht «intégrale», das meint meist «version intégrale» (ungekürzt)
+    r"coffret|(?:les|tous les) " + COUNT_WORD + r" (?:tomes|livres)|"
     r"\d{1,2}[ -]in[ -]1)\b", re.I)
-MULTI_RANGE = re.compile(r"\b(?:books?|band|bande|vol(?:ume)?s?|folgen?)\s*0*(\d{1,3})\s*(?:-|to|bis|&)\s*0*(\d{1,3})\b", re.I)
-NUMBER = re.compile(r"(?:\b(?:book|bk|band|vol(?:ume)?|teil|bd|part|folge)\.?\s*|#\s*)0*(\d{1,3}(?:\.\d)?)\b", re.I)
+MULTI_RANGE = re.compile(r"\b(?:books?|band|bande|vol(?:ume)?s?|folgen?|tomes?|livres?)\s*0*(\d{1,3})\s*(?:-|to|bis|a|&)\s*0*(\d{1,3})\b", re.I)
+# «T01» ist in französischen Releases üblich
+NUMBER = re.compile(r"(?:\b(?:book|bk|band|vol(?:ume)?|teil|bd|part|folge|tome|livre|t)\.?\s*|#\s*)0*(\d{1,3}(?:\.\d)?)\b", re.I)
 
 
 def multi_range(p: str) -> bool:
@@ -57,6 +67,12 @@ def words(text: str | None) -> list[str]:
     return [w for w in re.split(r"[^a-z0-9]+", plain(text)) if w]
 
 
+def french_marked(name: str, have: set[str]) -> bool:
+    """Releasename als französisch gekennzeichnet: «FRENCH», «VF», «Livre audio» oder Szene-Kürzel «-FR-» (gross geschrieben,
+    damit «fr» als Wortteil nicht zählt)."""
+    return bool(FRENCH & have) or "livre audio" in plain(name) or bool(re.search(r"[-.\[(]FR[-.\])]", name or ""))
+
+
 def significant(text: str | None) -> set[str]:
     return {w for w in words(text) if w not in STOP and not w.isdigit()}
 
@@ -83,14 +99,15 @@ def numbers(release: str, series: str = "") -> set[str]:
     return found
 
 
-RANGE_TAIL = frozenset("mp3 m4b m4a flac audiobook audio abook ddc unabr unabridged ungekurzt german deutsch de en complete wav".split())
-SPAN = r"0*(\d{1,3})\s*(?:-|to|bis|&)\s*0*(\d{1,3})\b(?!\s*(?:kbps|kbit|k|cd|mb|gb|hrs?|h|min))"
+RANGE_TAIL = frozenset("mp3 m4b m4a flac audiobook audio abook ddc unabr unabridged ungekurzt german deutsch de en complete wav "
+                       "french francais fr integral".split())
+SPAN = r"0*(\d{1,3})\s*(?:-|to|bis|a|&)\s*0*(\d{1,3})\b(?!\s*(?:kbps|kbit|k|cd|mb|gb|hrs?|h|min))"
 
 
 def span(release: str, series: str = "") -> tuple[int, int] | None:
     """Sammelband: 'Books 1-3', 'Vol 14 to 16' oder 'Serie 14-16' ergibt (14, 16)."""
     p = plain((release or "").replace("–", "-").replace("—", "-"))
-    pats = [r"(?:\b(?:books?|bande?|vol(?:ume)?s?|teile?|bd|parts?|folgen?)\.?\s*|#\s*)" + SPAN]
+    pats = [r"(?:\b(?:books?|bande?|vol(?:ume)?s?|teile?|bd|parts?|folgen?|tomes?|livres?)\.?\s*|#\s*)" + SPAN]
     key = words(series)
     if key:
         pats.append(r"\b" + r"[\s-]+".join(map(re.escape, key)) + r"[\s,-]+" + SPAN)
@@ -106,7 +123,7 @@ def span(release: str, series: str = "") -> tuple[int, int] | None:
         if 0 < a < b <= a + 30 and (not nxt or nxt.group(0) in RANGE_TAIL):
             return a, b
     # «The complete Set (12 books)»: Band 1 bis 12
-    m = re.search(r"\b(\d{1,2})\s*(?:books|bande|bucher|novels)\b", p)
+    m = re.search(r"\b(\d{1,2})\s*(?:books|bande|bucher|novels|tomes|livres)\b", p)
     if m and 2 <= int(m.group(1)) <= 20 and MULTI_WORD.search(p):
         return 1, int(m.group(1))
     return None
@@ -150,9 +167,9 @@ def seq_key(sequence: str | None) -> str | None:
 
 
 def edition_marker(series: str | None) -> str | None:
-    """Serie, die eine bestimmte Fassung meint: «Harry Potter (Narrated by Stephen Fry)», «… (gelesen von X)», «BBC Radio's …».
-    Liefert den Zusatz, der im Treffer stehen muss (Sprecher oder «BBC»), sonst None."""
-    m = re.search(r"\((?:narrated|read|performed) by ([^)]+)\)|\(gelesen von ([^)]+)\)", series or "", re.I)
+    """Serie, die eine bestimmte Fassung meint: «Harry Potter (Narrated by Stephen Fry)», «… (gelesen von X)», «… (lu par X)»,
+    «BBC Radio's …». Liefert den Zusatz, der im Treffer stehen muss (Sprecher oder «BBC»), sonst None."""
+    m = re.search(r"\((?:narrated|read|performed) by ([^)]+)\)|\((?:gelesen von|lu par) ([^)]+)\)", series or "", re.I)
     if m:
         return (m.group(1) or m.group(2)).strip()
     return "BBC" if re.search(r"\bBBC\b", series or "") else None
@@ -267,12 +284,17 @@ def score(book: dict, release: dict, siblings: list[str] = ()) -> dict:
 
     # "DE" zählt nur als Szene-Kürzel ("-AUDiOBOOK-DE-2024"), nicht als spanisches oder französisches Wort
     german = bool(GERMAN & have) or release.get("language") == "de" or bool(re.search(r"[-.\[(]DE[-.\])]", name))
+    french = french_marked(name, have) or release.get("language") == "fr"
     joined = " ".join(sorted(have))
-    foreign = next((v for k, v in FOREIGN.items() if k not in full and (k in have or (len(k) >= 6 and k in joined))), None)
+    # die gesuchte Sprache ist keine «andere Sprache» (französische Bücher: «French», «FR» im Namen)
+    own = {"fr": "Französisch"}.get(book["lang"])
+    foreign = next((v for k, v in FOREIGN.items() if v != own and k not in full and (k in have or (len(k) >= 6 and k in joined))), None)
     if foreign:
         add(-60, f"Andere Sprache: {foreign}")
     elif book["lang"] == "en" and german:
         add(-40, "Deutsche Ausgabe, gesucht ist Englisch")
+    elif book["lang"] == "en" and french:
+        add(-40, "Französische Ausgabe, gesucht ist Englisch")
     elif book["lang"] == "en" and (de_small := sorted(GERMAN_SMALL & have - set(words(" ".join(str(book.get(k) or "") for k in ("title", "series", "author")))))):
         add(-40, f"Deutsche Wörter im Namen ({', '.join(de_small)}), gesucht ist Englisch")
     elif book["lang"] == "de" and german:
@@ -283,6 +305,16 @@ def score(book: dict, release: dict, siblings: list[str] = ()) -> dict:
         # «Syl: Diffusion, Book 3 - Lunadea [M4B]» für die deutsche Ausgabe: die Serien beider Sprachen sind nicht immer verknüpft
         add(-30, f"Englische Angaben im Namen ({', '.join(eng)}) und nicht als deutsch gekennzeichnet")
     elif book["lang"] == "de":
+        add(-5, "Sprache nicht gekennzeichnet")
+    elif book["lang"] == "fr" and german:
+        add(-40, "Deutsche Ausgabe, gesucht ist Französisch")
+    elif book["lang"] == "fr" and french:
+        add(10, "Als französisch gekennzeichnet")
+    elif book["lang"] == "fr" and book.get("same_title_other_lang"):
+        add(-30, "Titel wie in der englischen Fassung und nicht als französisch gekennzeichnet")
+    elif book["lang"] == "fr" and (eng := sorted(ENGLISH & have - set(words(book["title"] + " " + (book.get("series") or ""))))):
+        add(-30, f"Englische Angaben im Namen ({', '.join(eng)}) und nicht als französisch gekennzeichnet")
+    elif book["lang"] == "fr":
         add(-5, "Sprache nicht gekennzeichnet")
 
     p = plain(name)
@@ -307,7 +339,7 @@ def score(book: dict, release: dict, siblings: list[str] = ()) -> dict:
             add(10, f"Fassung genannt ({marker})")
         else:
             add(-25, f"Gesucht ist die Fassung «{marker}», sie ist im Treffer nicht genannt")
-    if re.search(r"(?<!un)\babridged\b|(?<!un)\bgek(?:ue|u)?rzt\b", p):
+    if re.search(r"(?<!un)\babridged\b|(?<!un)\bgek(?:ue|u)?rzt\b|\babregee?\b", p):
         # nie automatisch: höchstens «unsicher», auch wenn sonst alles passt
         add(-25, "Gekürzte Fassung")
     # «The Complete Story … Book 5 - Order of the Phoenix» ist ein Einzelband aus einer Reihe: nur das Wort zählt dann nicht
@@ -339,7 +371,7 @@ def score(book: dict, release: dict, siblings: list[str] = ()) -> dict:
         else:
             add(10, "Grösse passt zur Laufzeit")
 
-    if release.get("language") == "en" and book["lang"] == "de":
+    if release.get("language") == "en" and book["lang"] != "en":
         add(-60, "Die Quelle nennt Englisch als Sprache")
     if release.get("runtime_min") and whole:
         diff = release["runtime_min"] - whole

@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 from . import config, db, notifications
 
 SCOPES = ("followed", "monitored", "all")
-LANGS = ("all", "de", "en")
+LANGS = ("all", "de", "en", "fr")
 
 
 def select(entries: list[dict], user_id: int, lang: str = "all", scope: str = "followed") -> list[dict]:
@@ -59,7 +59,7 @@ def build(entries: list[dict], name: str = "AudioBook Wizarrd", lang_ui: str = "
             continue
         head = f"{e['series']}, {vol} {e['sequence']}" if e.get("sequence") else e["series"]
         summary = f"{head}: {e['title']}" if e.get("title") and e["title"] != e["series"] else head
-        desc = " · ".join(x for x in (e.get("author"), "DE" if e["lang"] == "de" else "EN") if x)
+        desc = " · ".join(x for x in (e.get("author"), (e["lang"] or "en").upper()) if x)
         uid = f"{e.get('asin') or (str(e['series_id']) + '-' + e['lang'] + '-' + (e.get('sequence') or e['title']))}@audiobook-wizarrd"
         lines += ["BEGIN:VEVENT", "UID:" + _esc(uid), "DTSTAMP:" + stamp, "DTSTART;VALUE=DATE:" + day.strftime("%Y%m%d"),
                   "DTEND;VALUE=DATE:" + (day + timedelta(days=1)).strftime("%Y%m%d"), "SUMMARY:" + _esc(summary),
