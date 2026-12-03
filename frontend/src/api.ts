@@ -49,8 +49,11 @@ export interface Candidate { series_asin: string; series_title: string; book_cou
 export interface CanMark { can: boolean; why: string | null }
 export interface SeriesDetail extends Series { candidates: Partial<Record<Lang, Candidate[]>>; abs_url: string; can_mark?: CanMark }
 
+/** Sprache und Datumsformat für Meldungen des Servers; auch für Anfragen, die nicht über api() laufen. */
+export const langHeaders = (): Record<string, string> => ({ 'X-ABW-Lang': uiLang(), 'X-ABW-Date': dateOrder() })
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const r = await fetch('/api' + path, { headers: { 'Content-Type': 'application/json', 'X-ABW-Lang': uiLang(), 'X-ABW-Date': dateOrder() }, ...init })
+  const r = await fetch('/api' + path, { headers: { 'Content-Type': 'application/json', ...langHeaders() }, ...init })
   if (r.status === 401 && !path.startsWith('/auth/')) { clearCache(); window.dispatchEvent(new Event('abw-unauthorized')) }
   if (!r.ok) {
     let detail = ''

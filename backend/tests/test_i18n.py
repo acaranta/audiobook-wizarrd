@@ -8,8 +8,10 @@ from abw import i18n
 def _frischer_zwischenspeicher():
     """Tests tauschen die Übersetzungen aus; der Zwischenspeicher darf keine alten Ergebnisse liefern."""
     i18n._en.cache_clear()
+    i18n._fr.cache_clear()
     yield
     i18n._en.cache_clear()
+    i18n._fr.cache_clear()
 
 
 def test_vorlagen_und_genaue_treffer(monkeypatch):
@@ -61,8 +63,8 @@ def test_antworten_mit_meldungen_uebersetzt():
     assert i18n.tr("Dune: Der Wüstenplanet", "en") == "Dune: Der Wüstenplanet"  # allgemeine Vorlagen greifen nicht
 
 
-def test_alle_texte_haben_eine_englische_fassung(tmp_path):
-    """Jeder gesammelte Text der Oberfläche und des Backends hat eine englische Fassung (GitHub #2)."""
+def test_alle_texte_haben_eine_englische_und_franzoesische_fassung(tmp_path):
+    """Jeder gesammelte Text der Oberfläche und des Backends hat eine englische (GitHub #2) und eine französische Fassung."""
     import json
     import subprocess
     import sys
@@ -72,7 +74,8 @@ def test_alle_texte_haben_eine_englische_fassung(tmp_path):
     if not script.is_file():
         pytest.skip("scripts/i18n fehlt (nur im Repo)")
     subprocess.run([sys.executable, str(script), str(repo), str(tmp_path)], check=True, capture_output=True)
-    for keys, loc in (("ui-keys.json", "frontend/src/locales/en.json"), ("py-keys.json", "backend/abw/locales/en.json")):
+    for keys, loc in (("ui-keys.json", "frontend/src/locales/en.json"), ("py-keys.json", "backend/abw/locales/en.json"),
+                      ("ui-keys.json", "frontend/src/locales/fr.json"), ("py-keys.json", "backend/abw/locales/fr.json")):
         have = json.loads((repo / loc).read_text(encoding="utf-8"))
         missing = [k for k in json.loads((tmp_path / keys).read_text(encoding="utf-8")) if not have.get(k)]
         assert missing == [], f"{loc}: {missing[:10]}"
@@ -164,3 +167,43 @@ def test_serienliste_genres_und_tags_auf_englisch():
                          "sync_error": audible.NO_SERIES["single"]}, "en")
     assert tree["series"]["1"] == {"genres": ["Literature & Fiction", "Fantasy"], "tags": ["Dragons", "LitRPG"]}
     assert tree["sync_error"].startswith("Audible does not list")
+
+
+def test_sprache_aus_header_oder_browser():
+    """X-ABW-Lang der Oberfläche zuerst, sonst Accept-Language des Browsers (unbekannte Sprache: Englisch), sonst Deutsch."""
+    assert i18n.pick("fr") == "fr" and i18n.pick("fr-CA") == "fr" and i18n.pick("de-CH") == "de"
+    assert i18n.pick("es-ES,es;q=0.9,fr;q=0.8") == "fr"
+    assert i18n.pick("es") == "de" and i18n.pick("es", "en") == "en"
+    assert i18n.pick_request({"x-abw-lang": "en", "accept-language": "fr-FR"}) == "en"
+    assert i18n.pick_request({"accept-language": "fr-FR,fr;q=0.9,en;q=0.8"}) == "fr"
+    assert i18n.pick_request({"accept-language": "es-ES"}) == "en"
+    assert i18n.pick_request({}) == "de"
+
+
+def test_fehler_ohne_sprach_header_in_der_sprache_des_browsers(monkeypatch):
+    """Anfragen ausserhalb von api() (Anmeldestatus beim ersten Aufruf) schicken kein X-ABW-Lang."""
+    from fastapi.testclient import TestClient
+    from abw import db
+    from abw.api import app
+    db.init()
+    db.conn().execute("INSERT OR IGNORE INTO user(id, name, hash, role, created) VALUES(1, 'admin', 'x', 'admin', datetime('now'))")
+    monkeypatch.setattr(i18n, "_exact", {"Bitte anmelden.": "Please sign in."})
+    monkeypatch.setattr(i18n, "_fr_exact", {"Bitte anmelden.": "Veuillez vous connecter."})
+    c = TestClient(app)
+    assert c.get("/api/series", headers={"Accept-Language": "fr-FR,fr;q=0.9"}).json()["detail"] == "Veuillez vous connecter."
+    assert c.get("/api/series", headers={"Accept-Language": "en-US"}).json()["detail"] == "Please sign in."
+    assert c.get("/api/series", headers={"X-ABW-Lang": "fr", "Accept-Language": "de"}).json()["detail"] == "Veuillez vous connecter."
+    assert c.get("/api/series").json()["detail"] == "Bitte anmelden."
+
+
+def test_franzoesisch_mit_englisch_als_rueckfall(monkeypatch):
+    import re
+    monkeypatch.setattr(i18n, "_exact", {"Bitte anmelden.": "Please sign in.", "Unbekannt": "Unknown"})
+    monkeypatch.setattr(i18n, "_patterns", [])
+    monkeypatch.setattr(i18n, "_fr_exact", {"Bitte anmelden.": "Veuillez vous connecter."})
+    monkeypatch.setattr(i18n, "_fr_patterns", [(re.compile(r"^(?P<p0>.*?) Sterne$", re.S), "{0} étoiles")])
+    assert i18n.tr("Bitte anmelden.", "fr") == "Veuillez vous connecter."
+    assert i18n.tr("Unbekannt", "fr") == "Unknown"  # fehlt auf Französisch: Englisch statt Deutsch
+    assert i18n.tr("4,5 Sterne", "fr") == "4,5 étoiles"  # Dezimalkomma bleibt
+    assert i18n.tr("Neuer Band erscheint am 01.02.2027", "fr", "dmy").endswith("01/02/2027")
+    assert i18n.needed("fr", "dmy")

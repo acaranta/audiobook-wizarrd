@@ -464,13 +464,13 @@ TRANSLATE = re.compile(r"^/api/(tasks.*|review.*|downloads.*|settings|listening|
 @app.middleware("http")
 async def translate_messages(request: Request, call_next):
     response = await call_next(request)
-    if not i18n.needed(i18n.pick(request.headers.get("x-abw-lang")), i18n.pick_order(request.headers.get("x-abw-date"))) \
+    if not i18n.needed(i18n.pick_request(request.headers), i18n.pick_order(request.headers.get("x-abw-date"))) \
             or not TRANSLATE.match(request.scope["path"]) \
             or not response.headers.get("content-type", "").startswith("application/json"):
         return response
     body = b"".join([chunk async for chunk in response.body_iterator])
     try:
-        data = i18n.tr_tree(json.loads(body), i18n.pick(request.headers.get("x-abw-lang")), i18n.pick_order(request.headers.get("x-abw-date")))
+        data = i18n.tr_tree(json.loads(body), i18n.pick_request(request.headers), i18n.pick_order(request.headers.get("x-abw-date")))
     except ValueError:
         return Response(body, status_code=response.status_code, media_type="application/json")
     headers = {k: v for k, v in response.headers.items() if k.lower() not in ("content-length", "content-type")}
@@ -483,7 +483,7 @@ async def guard(request: Request, call_next):
         return JSONResponse({"detail": i18n.tr("Ungültige Serveradresse in der Anfrage.")}, status_code=400)
     path = request.scope["path"]  # der Pfad, den das Routing nimmt; request.url.path baut den Host mit ein
     request.state.user = dict(auth.OPEN_USER)
-    i18n.lang.set(i18n.pick(request.headers.get("x-abw-lang")))
+    i18n.lang.set(i18n.pick_request(request.headers))
     i18n.order.set(i18n.pick_order(request.headers.get("x-abw-date")))
     if path.startswith("/api/invite/"):
         return await call_next(request)  # Einladung: ohne Anmeldung lesbar, zeigt nur Adressen und Namen

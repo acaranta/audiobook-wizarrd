@@ -150,7 +150,8 @@ def deliver(user_id: int, msgs: list[dict]) -> int:
     unread = _unread(user_id)
     ok = 0
     for sub in db.conn().execute("SELECT * FROM push_sub WHERE user_id=?", (user_id,)).fetchall():
-        good = all([_send(sub, {**m, "unread": unread}) for m in _in_lang(msgs, sub["lang"] or "de", sub["date_order"] or "dmy")])
+        good = all([_send(sub, {**m, "unread": unread, "lang": sub["lang"] or "de"})
+                     for m in _in_lang(msgs, sub["lang"] or "de", sub["date_order"] or "dmy")])
         ok += good
     return ok
 

@@ -74,7 +74,7 @@ self.addEventListener('push', e => {
   let m = {}
   try { m = e.data ? e.data.json() : {} } catch { m = { body: e.data ? e.data.text() : '' } }
   const show = self.registration.showNotification(m.title || 'AudioBook Wizarrd', {
-    body: m.body || '', tag: m.tag, icon: '/icon-192.png', badge: '/badge-96.png', lang: 'de', data: { url: m.url || '/benachrichtigungen' },
+    body: m.body || '', tag: m.tag, icon: '/icon-192.png', badge: '/badge-96.png', lang: m.lang || '', data: { url: m.url || '/benachrichtigungen' },
   })
   const badge = 'setAppBadge' in navigator && typeof m.unread === 'number'
     ? (m.unread ? navigator.setAppBadge(m.unread) : navigator.clearAppBadge()).catch(() => {}) : Promise.resolve()

@@ -44,7 +44,7 @@ export const hour12 = (): boolean => {
 }
 
 /** Sprache für Monats- und Wochentagsnamen; auf Englisch passt die Region zur Reihenfolge («Feb 3» oder «3 Feb»). */
-export const dateLocale = (): string => uiLang() === 'de' ? 'de-CH' : dateOrder() === 'mdy' ? 'en-US' : 'en-GB'
+export const dateLocale = (): string => uiLang() === 'de' ? 'de-CH' : uiLang() === 'fr' ? 'fr-FR' : dateOrder() === 'mdy' ? 'en-US' : 'en-GB'
 
 const asDate = (d: Date | string | number) => {
   if (d instanceof Date) return d
@@ -75,8 +75,8 @@ export const browserDefaults = (): { order: DateOrder; h12: boolean } => {
   return { order: browserOrder(), h12 }
 }
 
-/** Volle Stunde: «15 Uhr» oder «3 PM» */
-export const fmtHour = (h: number): string => hour12() ? `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` : uiLang() === 'de' ? `${h} Uhr` : `${String(h).padStart(2, '0')}:00`
+/** Volle Stunde: «15 Uhr», «15 h» oder «3 PM» */
+export const fmtHour = (h: number): string => hour12() ? `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` : uiLang() === 'de' ? `${h} Uhr` : uiLang() === 'fr' ? `${h} h` : `${String(h).padStart(2, '0')}:00`
 
 /** Datum mit Namen (Monat ausgeschrieben, Wochentag), in der Reihenfolge der Sprache und Region */
 export const textDate = (value: Date | string | number, opts: Intl.DateTimeFormatOptions): string => asDate(value).toLocaleDateString(dateLocale(), opts)

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BellRing, Check, Copy, Download, Loader2, LogIn } from 'lucide-react'
-import { api } from './api'
+import { api, langHeaders } from './api'
 import { Button } from './ui'
 import { APP_APK, APP_RELEASES, Step } from './Invite'
 import LoginPage from './pages/LoginPage'
@@ -30,7 +30,7 @@ export function AppGuidePage() {
   const [copied, setCopied] = useState(false)
   const inApp = 'ABWAndroid' in window
   const missing = new URLSearchParams(window.location.search).get('app') === 'missing'
-  const check = () => fetch('/api/auth/state').then(r => r.json()).then(setAuth).catch(() => setAuth(null))
+  const check = () => fetch('/api/auth/state', { headers: langHeaders() }).then(r => r.json()).then(setAuth).catch(() => setAuth(null))
   // Den Code gleich holen: ein Link, der erst nach einer Anfrage öffnet, blockiert der Browser oft
   const fetchCode = () => api<AppCode>('/auth/app-code', { method: 'POST' }).then(setCode).catch(() => setCode(null))
   useEffect(() => { check() }, [])

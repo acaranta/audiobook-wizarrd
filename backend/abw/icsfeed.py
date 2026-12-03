@@ -49,7 +49,7 @@ def _fold(line: str) -> str:
 
 def build(entries: list[dict], name: str = "AudioBook Wizarrd", lang_ui: str = "de") -> str:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    vol = "volume" if lang_ui == "en" else "Band"
+    vol = {"en": "volume", "fr": "tome"}.get(lang_ui, "Band")
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AudioBook Wizarrd//Release calendar//EN", "CALSCALE:GREGORIAN",
              "METHOD:PUBLISH", "X-WR-CALNAME:" + _esc(name), "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"]
     for e in entries:

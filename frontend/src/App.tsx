@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from
 import {
   ArrowDownToLine, BarChart3, Bell, CalendarDays, ClipboardCheck, Compass, Hammer, Headphones, History, LayoutDashboard, LibraryBig, ListChecks, LogOut, Moon,
   PenLine, Plug, Settings, Sparkles, Star, Sun, Tags, Trophy, UserRound, Users, Wrench, type LucideIcon, Languages } from 'lucide-react'
-import { api, clearCache, useData } from './api'
+import { api, clearCache, langHeaders, useData } from './api'
 import ReviewPage from './pages/ReviewPage'
 import SeriesPage from './pages/SeriesPage'
 import SeriesDetailPage from './pages/SeriesDetailPage'
@@ -32,7 +32,7 @@ import { NotificationBell } from './Notifications'
 import { SetupWizard, type SetupState } from './SetupWizard'
 import { MeContext, setAudibleSites, useAdmin, useMe, type Me } from './session'
 import { Count, DialogHost, Empty, tabClass } from './ui'
-import { setUiLang, t, uiLang } from './i18n'
+import { setUiLang, t, UI_LANGS, uiLang } from './i18n'
 import { syncPushLang } from './pushLang'
 import { setDateTimeFormat } from './dates'
 import { Logo } from './Logo'
@@ -114,10 +114,10 @@ export default function App() {
   const [blocked, setBlocked] = useState<string | null>(null)
   const [setup, setSetup] = useState<SetupState | null>(null)
   const [me, setMe] = useState<Me>({ id: 1, user: null, role: 'admin', langs: ['en', 'de'] })
-  const check = () => fetch('/api/auth/state').then(async r => {
+  const check = () => fetch('/api/auth/state', { headers: langHeaders() }).then(async r => {
     if (r.status === 403) { setBlocked((await r.json()).detail ?? t('Kein Zugriff.')); return }
     const st = await r.json()
-    if (st.authenticated && st.role !== 'user') fetch('/api/setup').then(r => r.ok ? r.json() : null).then(setSetup).catch(() => setSetup(null))
+    if (st.authenticated && st.role !== 'user') fetch('/api/setup', { headers: langHeaders() }).then(r => r.ok ? r.json() : null).then(setSetup).catch(() => setSetup(null))
     if (st.authenticated) setDateTimeFormat(st.date_format, st.time_format)
     if (st.authenticated) accountSettings(st.player_settings)
     if (st.authenticated) setAudibleSites(st.audible_sites)
@@ -367,9 +367,11 @@ function ProfileMenu({ theme, setTheme }: { theme: string; setTheme: (tx: string
           <button role="menuitem" type="button" className={row} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
             {theme === 'dark' ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}{theme === 'dark' ? t('Helles Design') : t('Dunkles Design')}
           </button>
-          <button role="menuitem" type="button" className={row} onClick={() => setUiLang(uiLang() === 'de' ? 'en' : 'de')}>
-            <Languages size={17} aria-hidden />{uiLang() === 'de' ? 'English' : 'Deutsch'}
-          </button>
+          {UI_LANGS.filter(l => l.code !== uiLang()).map(l => (
+            <button key={l.code} role="menuitem" type="button" className={row} onClick={() => setUiLang(l.code)}>
+              <Languages size={17} aria-hidden />{l.name}
+            </button>
+          ))}
           {me.user && <button role="menuitem" type="button" className={row} onClick={logout}><LogOut size={17} aria-hidden />{t('Abmelden')}</button>}
           <p className="px-3 pb-1 pt-2 text-xs text-muted">AudioBook Wizarrd {__APP_VERSION__}</p>
         </div>

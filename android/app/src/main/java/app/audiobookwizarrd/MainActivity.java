@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
                 if (isSameOrigin(uri)) return false;
                 if (request.isForMainFrame() && ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()))) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
-                    catch (Exception e) { Toast.makeText(MainActivity.this, L.t("Kein Browser verfügbar", "No browser available"), Toast.LENGTH_SHORT).show(); }
+                    catch (Exception e) { Toast.makeText(MainActivity.this, L.t("Kein Browser verfügbar", "No browser available", "Aucun navigateur disponible"), Toast.LENGTH_SHORT).show(); }
                 }
                 return true;
             }
@@ -100,15 +100,15 @@ public class MainActivity extends Activity {
             }
             @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
                 handler.cancel();
-                new AlertDialog.Builder(MainActivity.this).setTitle(L.t("Unsichere Verbindung", "Insecure connection"))
-                    .setMessage(L.t("Das Zertifikat ist ungültig. Die Seite wird nicht geöffnet.", "The certificate is invalid. The page will not be opened."))
+                new AlertDialog.Builder(MainActivity.this).setTitle(L.t("Unsichere Verbindung", "Insecure connection", "Connexion non sécurisée"))
+                    .setMessage(L.t("Das Zertifikat ist ungültig. Die Seite wird nicht geöffnet.", "The certificate is invalid. The page will not be opened.", "Le certificat est invalide. La page ne sera pas ouverte."))
                     .setPositiveButton("OK", null).show();
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
                 if (request.isForMainFrame()) new AlertDialog.Builder(MainActivity.this)
-                    .setTitle(L.t("Server nicht erreichbar", "Server not reachable")).setMessage(L.t("Adresse oder Netzwerk prüfen.", "Check the address or network."))
-                    .setPositiveButton(L.t("Erneut versuchen", "Try again"), (d, w) -> web.reload())
-                    .setNegativeButton(L.t("Serveradresse", "Server address"), (d, w) -> promptForServer()).show();
+                    .setTitle(L.t("Server nicht erreichbar", "Server not reachable", "Serveur injoignable")).setMessage(L.t("Adresse oder Netzwerk prüfen.", "Check the address or network.", "Vérifiez l’adresse ou le réseau."))
+                    .setPositiveButton(L.t("Erneut versuchen", "Try again", "Réessayer"), (d, w) -> web.reload())
+                    .setNegativeButton(L.t("Serveradresse", "Server address", "Adresse du serveur"), (d, w) -> promptForServer()).show();
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -120,7 +120,7 @@ public class MainActivity extends Activity {
                         Uri link = request.getUrl();
                         if ("https".equals(link.getScheme()) || "http".equals(link.getScheme())) {
                             try { startActivity(new Intent(Intent.ACTION_VIEW, link)); }
-                            catch (Exception e) { Toast.makeText(MainActivity.this, L.t("Kein Browser verfügbar", "No browser available"), Toast.LENGTH_SHORT).show(); }
+                            catch (Exception e) { Toast.makeText(MainActivity.this, L.t("Kein Browser verfügbar", "No browser available", "Aucun navigateur disponible"), Toast.LENGTH_SHORT).show(); }
                         }
                         v.post(v::destroy);
                         return true;
@@ -148,8 +148,8 @@ public class MainActivity extends Activity {
                 req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, android.webkit.URLUtil.guessFileName(url, disposition, type));
                 ((DownloadManager)getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(req);
-                Toast.makeText(this, L.t("Download gestartet", "Download started"), Toast.LENGTH_SHORT).show();
-            } catch (Exception e) { Toast.makeText(this, L.t("Download fehlgeschlagen", "Download failed"), Toast.LENGTH_LONG).show(); }
+                Toast.makeText(this, L.t("Download gestartet", "Download started", "Téléchargement démarré"), Toast.LENGTH_SHORT).show();
+            } catch (Exception e) { Toast.makeText(this, L.t("Download fehlgeschlagen", "Download failed", "Échec du téléchargement"), Toast.LENGTH_LONG).show(); }
         });
         openPath = notificationPath(getIntent());
         String saved = savedServer();
@@ -163,21 +163,21 @@ public class MainActivity extends Activity {
         if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return;
         AppLogin login = AppLogin.parse(intent.getDataString());
         intent.setData(null);  // nicht noch einmal nach dem Drehen oder Zurückkehren
-        if (login == null || normalize(login.server) == null) { toast(L.t("Dieser Anmelde-Link ist ungültig", "This sign-in link is invalid")); return; }
+        if (login == null || normalize(login.server) == null) { toast(L.t("Dieser Anmelde-Link ist ungültig", "This sign-in link is invalid", "Ce lien de connexion est invalide")); return; }
         String host = Uri.parse(login.server).getHost();
         StringBuilder msg = new StringBuilder("Server: ").append(login.server);
-        if (login.code != null) msg.append(L.t("\nKonto: ", "\nAccount: ")).append(login.user == null ? L.t("aus dem Link", "from the link") : login.user);
-        if (origin != null && !origin.equals(login.server)) msg.append(L.t("\n\nDie App wechselt dabei von ", "\n\nThe app switches from ")).append(Uri.parse(origin).getHost()).append(".");
-        msg.append(L.t("\n\nBestätige nur, wenn du den Knopf gerade selbst auf deiner ABW-Seite gedrückt hast.", "\n\nOnly confirm if you just pressed the button on your ABW page yourself."));
+        if (login.code != null) msg.append(L.t("\nKonto: ", "\nAccount: ", "\nCompte : ")).append(login.user == null ? L.t("aus dem Link", "from the link", "depuis le lien") : login.user);
+        if (origin != null && !origin.equals(login.server)) msg.append(L.t("\n\nDie App wechselt dabei von ", "\n\nThe app switches from ", "\n\nL’application passe de ")).append(Uri.parse(origin).getHost()).append(".");
+        msg.append(L.t("\n\nBestätige nur, wenn du den Knopf gerade selbst auf deiner ABW-Seite gedrückt hast.", "\n\nOnly confirm if you just pressed the button on your ABW page yourself.", "\n\nNe confirmez que si vous venez d’appuyer vous-même sur le bouton de votre page ABW."));
         new AlertDialog.Builder(this)
-            .setTitle(login.code != null ? L.t("Bei " + host + " anmelden?", "Sign in to " + host + "?") : L.t("Server " + host + " verwenden?", "Use server " + host + "?"))
+            .setTitle(login.code != null ? L.t("Bei " + host + " anmelden?", "Sign in to " + host + "?", "Se connecter à " + host + " ?") : L.t("Server " + host + " verwenden?", "Use server " + host + "?", "Utiliser le serveur " + host + " ?"))
             .setMessage(msg.toString())
-            .setPositiveButton(login.code != null ? L.t("Anmelden", "Sign in") : L.t("Verwenden", "Use"), (d, w) -> {
+            .setPositiveButton(login.code != null ? L.t("Anmelden", "Sign in", "Se connecter") : L.t("Verwenden", "Use", "Utiliser"), (d, w) -> {
                 closeSetup();
                 if (login.code != null) openPath = "/api/auth/app-login?code=" + login.code;
                 loadServer(login.server);
             })
-            .setNegativeButton(L.t("Abbrechen", "Cancel"), (d, w) -> { if (origin == null) promptForServer(); })
+            .setNegativeButton(L.t("Abbrechen", "Cancel", "Annuler"), (d, w) -> { if (origin == null) promptForServer(); })
             .setCancelable(false)
             .show();
     }
@@ -212,7 +212,7 @@ public class MainActivity extends Activity {
         if (results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) enableNotifications();
         else {
             Notifier.markAsked(this);
-            Notifier.error = L.t("Android blockiert die Benachrichtigungen der App. Erlaube sie in den Android-Einstellungen unter Apps → AudioBook Wizarrd → Benachrichtigungen.", "Android is blocking the app’s notifications. Allow them in Android settings under Apps → AudioBook Wizarrd → Notifications.");
+            Notifier.error = L.t("Android blockiert die Benachrichtigungen der App. Erlaube sie in den Android-Einstellungen unter Apps → AudioBook Wizarrd → Benachrichtigungen.", "Android is blocking the app’s notifications. Allow them in Android settings under Apps → AudioBook Wizarrd → Notifications.", "Android bloque les notifications de l’application. Autorisez-les dans les réglages Android sous Applications → AudioBook Wizarrd → Notifications.");
         }
     }
 
@@ -563,16 +563,16 @@ public class MainActivity extends Activity {
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setGravity(android.view.Gravity.CENTER);
         box.addView(title, wide(dp(20)));
-        android.widget.TextView lead = label(L.t("Verbinde die App mit deinem Server.", "Connect the app to your server."), 15, muted);
+        android.widget.TextView lead = label(L.t("Verbinde die App mit deinem Server.", "Connect the app to your server.", "Connectez l’application à votre serveur."), 15, muted);
         lead.setGravity(android.view.Gravity.CENTER);
         box.addView(lead, wide(dp(6)));
 
-        box.addView(label(L.t("Serveradresse", "Server address"), 13, muted), wide(dp(36)));
+        box.addView(label(L.t("Serveradresse", "Server address", "Adresse du serveur"), 13, muted), wide(dp(36)));
         EditText input = new EditText(this);
         input.setSingleLine(true);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
-        input.setHint(L.t("https://abw.dein-server.ch", "https://abw.your-server.com"));
+        input.setHint(L.t("https://abw.dein-server.ch", "https://abw.your-server.com", "https://abw.votre-serveur.com"));
         input.setTextColor(text);
         input.setHintTextColor(faint);
         input.setTextSize(16);
@@ -587,9 +587,11 @@ public class MainActivity extends Activity {
         box.addView(error, wide(dp(8)));
         box.addView(label(L.t("Unterwegs brauchst du eine HTTPS-Adresse. Im WLAN zu Hause geht auch die LAN-Adresse, "
             + "zum Beispiel http://192.168.1.5:8790.", "Away from home you need an HTTPS address. On your home Wi-Fi the LAN address "
-            + "works too, for example http://192.168.1.5:8790."), 13, faint), wide(dp(8)));
+            + "works too, for example http://192.168.1.5:8790.",
+            "Hors de chez vous, il vous faut une adresse HTTPS. Sur votre Wi-Fi à la maison, l’adresse LAN fonctionne aussi, "
+            + "par exemple http://192.168.1.5:8790."), 13, faint), wide(dp(8)));
 
-        android.widget.TextView connect = label(L.t("Verbinden", "Connect"), 16, Color.WHITE);
+        android.widget.TextView connect = label(L.t("Verbinden", "Connect", "Se connecter"), 16, Color.WHITE);
         connect.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         connect.setGravity(android.view.Gravity.CENTER);
         connect.setBackground(new android.graphics.drawable.RippleDrawable(
@@ -600,7 +602,7 @@ public class MainActivity extends Activity {
         Runnable submit = () -> {
             String valid = normalize(input.getText().toString());
             if (valid == null) {
-                error.setText(L.t("Bitte eine HTTPS-Adresse eingeben oder eine LAN-Adresse mit http://.", "Please enter an HTTPS address or a LAN address with http://."));
+                error.setText(L.t("Bitte eine HTTPS-Adresse eingeben oder eine LAN-Adresse mit http://.", "Please enter an HTTPS address or a LAN address with http://.", "Veuillez saisir une adresse HTTPS ou une adresse LAN avec http://."));
                 error.setVisibility(View.VISIBLE);
                 return;
             }
@@ -616,7 +618,7 @@ public class MainActivity extends Activity {
             @Override public void afterTextChanged(android.text.Editable e) {}
         });
         if (origin != null) {
-            android.widget.TextView cancel = label(L.t("Abbrechen", "Cancel"), 15, muted);
+            android.widget.TextView cancel = label(L.t("Abbrechen", "Cancel", "Annuler"), 15, muted);
             cancel.setGravity(android.view.Gravity.CENTER);
             cancel.setPadding(0, dp(14), 0, dp(14));
             cancel.setOnClickListener(v -> closeSetup());
@@ -671,9 +673,9 @@ public class MainActivity extends Activity {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             // No unsafe bridge fallback: open the site in the regular browser instead.
             web.loadUrl("about:blank");
-            Toast.makeText(this, L.t("WebView zu alt: im Browser öffnen", "WebView too old: opening in the browser"), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, L.t("WebView zu alt: im Browser öffnen", "WebView too old: opening in the browser", "WebView trop ancienne : ouverture dans le navigateur"), Toast.LENGTH_LONG).show();
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(valid + "/"))); }
-            catch (Exception e) { Toast.makeText(this, L.t("Kein Browser verfügbar", "No browser available"), Toast.LENGTH_LONG).show(); }
+            catch (Exception e) { Toast.makeText(this, L.t("Kein Browser verfügbar", "No browser available", "Aucun navigateur disponible"), Toast.LENGTH_LONG).show(); }
             return;
         }
         registerPlayerListener(valid);
@@ -687,36 +689,36 @@ public class MainActivity extends Activity {
     }
     /** Neue App-Version aus den GitHub-Releases suchen; automatisch nur alle paar Stunden. */
     private void checkUpdate(boolean manual) {
-        if (!Updater.enabled()) { if (manual) toast(L.t("Diese App-Fassung hat keine Update-Quelle", "This app build has no update source")); return; }
+        if (!Updater.enabled()) { if (manual) toast(L.t("Diese App-Fassung hat keine Update-Quelle", "This app build has no update source", "Cette version de l’application n’a pas de source de mise à jour")); return; }
         if (!manual && !Updater.due(this)) return;
         new Thread(() -> {
             try {
                 Updater.Release release = Updater.latest(this);
                 if (release == null || release.code <= Updater.installedCode(this)) {
-                    if (manual) toast(L.t("Die App ist aktuell", "The app is up to date"));
+                    if (manual) toast(L.t("Die App ist aktuell", "The app is up to date", "L’application est à jour"));
                     return;
                 }
                 runOnUiThread(() -> {
                     if (isFinishing()) return;
-                    new AlertDialog.Builder(this).setTitle(L.t("Neue App-Version ", "New app version ") + release.name)
-                        .setMessage(L.t("Die App lädt die neue Version von GitHub und installiert sie. Eine laufende Wiedergabe stoppt dabei kurz.", "The app downloads the new version from GitHub and installs it. Playback stops briefly."))
-                        .setPositiveButton(L.t("Aktualisieren", "Update"), (d, w) -> startUpdate(release))
-                        .setNegativeButton(L.t("Später", "Later"), null).show();
+                    new AlertDialog.Builder(this).setTitle(L.t("Neue App-Version ", "New app version ", "Nouvelle version de l’application ") + release.name)
+                        .setMessage(L.t("Die App lädt die neue Version von GitHub und installiert sie. Eine laufende Wiedergabe stoppt dabei kurz.", "The app downloads the new version from GitHub and installs it. Playback stops briefly.", "L’application télécharge la nouvelle version depuis GitHub et l’installe. La lecture s’interrompt brièvement."))
+                        .setPositiveButton(L.t("Aktualisieren", "Update", "Mettre à jour"), (d, w) -> startUpdate(release))
+                        .setNegativeButton(L.t("Später", "Later", "Plus tard"), null).show();
                 });
-            } catch (Exception e) { if (manual) toast(L.t("Update-Prüfung nicht möglich", "Could not check for updates")); /* Sonst normale Nutzung. */ }
+            } catch (Exception e) { if (manual) toast(L.t("Update-Prüfung nicht möglich", "Could not check for updates", "Impossible de vérifier les mises à jour")); /* Sonst normale Nutzung. */ }
         }).start();
     }
     private void startUpdate(Updater.Release release) {
         if (!getPackageManager().canRequestPackageInstalls()) {
             // Einmalig: Android muss der App erlauben, Updates zu installieren. Danach geht es in onResume weiter.
             pendingUpdate = release;
-            new AlertDialog.Builder(this).setTitle(L.t("Installieren erlauben", "Allow installing"))
-                .setMessage(L.t("Android fragt einmal, ob diese App Updates installieren darf. Schalte «Dieser Quelle vertrauen» ein und kehre dann zurück.", "Android asks once whether this app may install updates. Turn on “Allow from this source” and come back."))
-                .setPositiveButton(L.t("Weiter", "Continue"), (d, w) -> {
+            new AlertDialog.Builder(this).setTitle(L.t("Installieren erlauben", "Allow installing", "Autoriser l’installation"))
+                .setMessage(L.t("Android fragt einmal, ob diese App Updates installieren darf. Schalte «Dieser Quelle vertrauen» ein und kehre dann zurück.", "Android asks once whether this app may install updates. Turn on “Allow from this source” and come back.", "Android demande une fois si cette application peut installer des mises à jour. Activez « Autoriser cette source » puis revenez."))
+                .setPositiveButton(L.t("Weiter", "Continue", "Continuer"), (d, w) -> {
                     try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); }
-                    catch (Exception e) { pendingUpdate = null; toast(L.t("Einstellung nicht gefunden", "Setting not found")); }
+                    catch (Exception e) { pendingUpdate = null; toast(L.t("Einstellung nicht gefunden", "Setting not found", "Réglage introuvable")); }
                 })
-                .setNegativeButton(L.t("Abbrechen", "Cancel"), (d, w) -> pendingUpdate = null).show();
+                .setNegativeButton(L.t("Abbrechen", "Cancel", "Annuler"), (d, w) -> pendingUpdate = null).show();
             return;
         }
         pendingUpdate = null;
@@ -724,7 +726,7 @@ public class MainActivity extends Activity {
         bar.setIndeterminate(true);
         bar.setMax(100);
         bar.setPadding(dp(24), dp(16), dp(24), 0);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(L.t("Update wird geladen", "Downloading update")).setView(bar).setCancelable(false).show();
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(L.t("Update wird geladen", "Downloading update", "Téléchargement de la mise à jour")).setView(bar).setCancelable(false).show();
         new Thread(() -> {
             try {
                 Updater.install(this, release, percent -> runOnUiThread(() -> {
@@ -732,7 +734,7 @@ public class MainActivity extends Activity {
                 }));
                 runOnUiThread(dialog::dismiss);
             } catch (Exception e) {
-                runOnUiThread(() -> { dialog.dismiss(); toast(L.t("Update fehlgeschlagen: ", "Update failed: ") + e.getMessage()); });
+                runOnUiThread(() -> { dialog.dismiss(); toast(L.t("Update fehlgeschlagen: ", "Update failed: ", "Échec de la mise à jour : ") + e.getMessage()); });
             }
         }).start();
     }

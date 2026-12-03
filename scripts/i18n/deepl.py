@@ -1,4 +1,4 @@
-"""Deutsche Texte mit DeepL ins Englische übersetzen. Platzhalter {{v0}} und {0} bleiben unberührt (als XML-Tag geschützt).
+"""Deutsche Texte mit DeepL ins Englische oder Französische übersetzen (Zielsprache nach dem Namen der Zieldatei: en.json, fr.json). Platzhalter {{v0}} und {0} bleiben unberührt (als XML-Tag geschützt).
 Aufruf: python3 deepl.py <schluesseldatei> <keys.json> <ziel.json>
 Vorhandene Übersetzungen im Ziel bleiben, nur fehlende werden geholt."""
 import json
@@ -14,6 +14,8 @@ keys = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
 target = Path(sys.argv[3])
 done = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else {}
 host = "https://api-free.deepl.com" if key.endswith(":fx") else "https://api.deepl.com"
+# Französisch siezt («vous»), wie in locales/fr.json
+TARGET = {"fr": [("target_lang", "FR"), ("formality", "prefer_more")]}.get(target.stem, [("target_lang", "EN-GB")])
 PH = re.compile(r"\{\{\w+\}\}|\{\d+\}")
 GLOSSARY_HINT = ""  # Begriffe werden nach der Übersetzung vereinheitlicht (siehe fix())
 
@@ -43,7 +45,7 @@ todo = [k for k in keys if k not in done]
 print(f"{len(todo)} von {len(keys)} zu übersetzen")
 for i in range(0, len(todo), 40):
     chunk = todo[i:i + 40]
-    data = urllib.parse.urlencode([("source_lang", "DE"), ("target_lang", "EN-GB"), ("tag_handling", "xml"), ("ignore_tags", "x"),
+    data = urllib.parse.urlencode([("source_lang", "DE"), *TARGET, ("tag_handling", "xml"), ("ignore_tags", "x"),
                                    ("preserve_formatting", "1"), ("context", "User interface of AudioBook Wizarrd, a self-hosted app that "
                                     "manages audiobook series for Audiobookshelf (search via Prowlarr, download, check, import).")]
                                   + [("text", protect(k)) for k in chunk]).encode()

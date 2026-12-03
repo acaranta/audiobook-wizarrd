@@ -50,7 +50,7 @@ export function CleanupPanel() {
         )}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <p className="text-sm text-muted">
-          {t('Papierkorb:')}{' '}{data.trash.length} {t('Ordner,')}{' '}{mb(trashTotal)}{t('. Davon')}{' '}{old.length} {t('älter als')}{' '}{data.keep_days} {t('Tage.')}
+          {t('Papierkorb: {{n}} Ordner, {{size}}. Davon {{old}} älter als {{days}} Tage.', { n: data.trash.length, size: mb(trashTotal), old: old.length, days: data.keep_days })}
         </p>
         <Button disabled={busy !== null || old.length === 0}
           onClick={async () => (await ask(t('{{n}} Ordner endgültig löschen? Das lässt sich nicht rückgängig machen.', { n: old.length }), t('Endgültig löschen'))) && act('/cleanup/purge', 'purge', r => t('{{n}} Ordner endgültig gelöscht ({{size}}).', { n: r.removed, size: mb(r.bytes) }))}

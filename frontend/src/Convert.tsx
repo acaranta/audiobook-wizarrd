@@ -61,7 +61,7 @@ export function ConvertPanel() {
           </ul>
         )}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-          <p className="text-sm text-muted">{t('Papierkorb der Originale:')}{' '}{gb(trashBytes)} {t('aus')}{' '}{data.trash.length} {t('Tagen, davon')}{' '}{old.length} {t('älter als')}{' '}{data.keep_days} {t('Tage.')}</p>
+          <p className="text-sm text-muted">{t('Papierkorb der Originale: {{size}} aus {{n}} Tagen, davon {{old}} älter als {{days}} Tage.', { size: gb(trashBytes), n: data.trash.length, old: old.length, days: data.keep_days })}</p>
           <Button disabled={old.length === 0} onClick={purge} title={old.length ? undefined : t('Erst nach {{v0}} Tagen möglich', { v0: data.keep_days })}><Trash2 size={15} aria-hidden />{t('Ältere endgültig löschen')}</Button>
         </div>
         {msg && <p className="mt-2 text-sm" aria-live="polite">{msg}</p>}

@@ -108,8 +108,8 @@ final class Notifier {
                 if (code == 200) {
                     p.edit().putString("token", token).putString("origin", origin).putBoolean("on", true).apply();
                     schedule(c);
-                } else error = code == 401 ? L.t("Bitte zuerst anmelden.", "Please sign in first.") : L.t("Server nicht erreichbar. Benachrichtigungen bleiben aus.", "Server not reachable. Notifications stay off.");
-            } catch (Exception e) { error = L.t("Server nicht erreichbar. Benachrichtigungen bleiben aus.", "Server not reachable. Notifications stay off."); }
+                } else error = code == 401 ? L.t("Bitte zuerst anmelden.", "Please sign in first.", "Veuillez d’abord vous connecter.") : L.t("Server nicht erreichbar. Benachrichtigungen bleiben aus.", "Server not reachable. Notifications stay off.", "Serveur injoignable. Les notifications restent désactivées.");
+            } catch (Exception e) { error = L.t("Server nicht erreichbar. Benachrichtigungen bleiben aus.", "Server not reachable. Notifications stay off.", "Serveur injoignable. Les notifications restent désactivées."); }
             busy = false;
         }).start();
     }
@@ -209,8 +209,8 @@ final class Notifier {
     private static void show(Context c, JSONObject m) {
         NotificationManager manager = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager.getNotificationChannel(CHANNEL) == null) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL, L.t("Meldungen", "Notifications"), NotificationManager.IMPORTANCE_DEFAULT);
-            channel.setDescription(L.t("Neue Bände, neue Bücher im Bestand, Empfehlungen", "New volumes, new books in the library, recommendations"));
+            NotificationChannel channel = new NotificationChannel(CHANNEL, L.t("Meldungen", "Notifications", "Notifications"), NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription(L.t("Neue Bände, neue Bücher im Bestand, Empfehlungen", "New volumes, new books in the library, recommendations", "Nouveaux tomes, nouveaux livres dans la bibliothèque, recommandations"));
             manager.createNotificationChannel(channel);
         }
         String path = m.optString("url", "/benachrichtigungen");

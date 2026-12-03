@@ -13,7 +13,7 @@ Sonarr does for TV shows), checks and files every download, and adds requests, s
 ![Version](https://img.shields.io/badge/version-0.10.28-d23a63)
 ![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-app-3DDC84?logo=android&logoColor=white)
-![Languages](https://img.shields.io/badge/UI-English%20%7C%20Deutsch-555)
+![Languages](https://img.shields.io/badge/UI-English%20%7C%20Deutsch%20%7C%20Fran%C3%A7ais-555)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/audiobookwizarrd)
 
 [Features](#-features) · [Screenshots](#-screenshots) · [Quick start](#-quick-start) · [Android app](#-android-app) · [Configuration](#%EF%B8%8F-configuration) · [How it works](#-how-it-works) · [FAQ](#-faq) · [Deutsch](#-deutsch)
@@ -231,7 +231,7 @@ Audiobookshelf account, so other clients keep working side by side.
 - **Invitation page** for new members: install the app, sign in, request books – with QR codes, valid for 30 days
 - **Settings** grouped by topic – account, notifications with your push devices, listening & player, app & offline,
   discover, appearance & language, Goodreads & API keys – with a sidebar on the desktop and a list with sub-pages on the phone
-- **English and German** interface (per user, follows your browser), light and dark design, installable as a **PWA** or as the Android app
+- **English, German and French** interface (per user, follows your browser), light and dark design, installable as a **PWA** or as the Android app
 - **Extensions:** add your own sources as plugins without forking ([details](#-extensions))
 - Automation is **off by default** – nothing is downloaded or moved until you switch it on
 
@@ -582,7 +582,7 @@ manual import recognises the `[ASIN]` in folder names.
 <summary><b>Which languages and Audible regions are supported?</b></summary>
 
 English (audible.com) and German (audible.de) libraries – one Audiobookshelf library per language, each optional.
-The interface is available in English and German. More regions are possible; open an issue if you need one.
+The interface is available in English, German and French. More regions are possible; open an issue if you need one.
 </details>
 
 <details>
@@ -713,7 +713,7 @@ Titel und Bandnummer in der gesprochenen Ansage, Sprecher) und legt ihn erst dan
   **Handimport** fremder Ordner mit derselben Prüfung, Mindest-Speicherplatz vor jedem Download
 - **Für Selbsthoster:** ein Docker-Image, SQLite, Setup-Wizard, alle Verbindungen in der Oberfläche einstell- und prüfbar,
   Anmeldung auch mit dem Audiobookshelf-Konto, API-Schlüssel je Benutzer, MCP-Server für KI-Assistenten (auf Wunsch auch mit
-  Trefferwahl), Kennzahlen für Prometheus und Home Assistant, Einladungsseite mit QR-Codes, Oberfläche auf Deutsch und Englisch,
+  Trefferwahl), Kennzahlen für Prometheus und Home Assistant, Einladungsseite mit QR-Codes, Oberfläche auf Deutsch, Englisch und Französisch,
   hell und dunkel, als PWA oder Android-App, Erweiterungen für eigene Quellen. Die Automatik ist nach der Einrichtung aus.
 
 **Schnellstart** mit dem fertigen Image:

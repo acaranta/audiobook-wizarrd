@@ -2,7 +2,7 @@
  *  in der App der native Media3-Dienst (Brücke window.ABWAndroid), damit Wiedergabe, Timer und nächstes Buch auch
  *  bei gesperrtem Bildschirm weiterlaufen. Einstellungen gelten je Gerät. */
 import { useSyncExternalStore } from 'react'
-import { api } from '../api'
+import { api, langHeaders } from '../api'
 import { t, uiLang } from '../i18n'
 import { dateOrder } from '../dates'
 
@@ -230,7 +230,7 @@ export async function flushRatings() {
     for (const o of [...outbox]) {
       let done = false
       try {
-        const r = await fetch(`/api/player/book/${o.bookId}/rate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stars: o.stars }) })
+        const r = await fetch(`/api/player/book/${o.bookId}/rate`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...langHeaders() }, body: JSON.stringify({ stars: o.stars }) })
         done = r.ok || (r.status !== 409 && r.status >= 400 && r.status < 500) || Date.now() - o.at > 30 * 86_400_000
       } catch { /* kein Netz: später */ }
       if (done) {

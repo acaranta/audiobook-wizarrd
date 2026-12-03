@@ -1754,5 +1754,9 @@
  "Abgleich mit Audible läuft: {{v0}} von {{v1}} Serien.": "Matching with Audible: {{v0}} of {{v1}} series.",
  "Der Abgleich mit Audible startet gleich.": "Matching with Audible starts in a moment.",
  "{{v0}} Serien sind noch nicht mit Audible abgeglichen. Das geschieht im Hintergrund, ohne Automatik.": "{{v0}} series are not matched with Audible yet. This happens in the background and doesn't need the automation.",
- "Nächster Lauf: {{v0}}.": "Next run: {{v0}}."
+ "Nächster Lauf: {{v0}}.": "Next run: {{v0}}.",
+ ". Ein Gerät bleibt {{n}} Tage angemeldet.": ". A device stays signed in for {{n}} days.",
+ "Du bist als «{{user}}» angemeldet ({{role}}), mit deinem Konto «{{abs}}» aus Audiobookshelf. Es gilt dasselbe Passwort wie dort; ändern kannst du es in": "You are signed in as ‘{{user}}’ ({{role}}) with your Audiobookshelf account ‘{{abs}}’. The password is the same as there; you can change it in",
+ "Papierkorb der Originale: {{size}} aus {{n}} Tagen, davon {{old}} älter als {{days}} Tage.": "Trash of originals: {{size}} from {{n}} days, {{old}} of them older than {{days}} days.",
+ "Papierkorb: {{n}} Ordner, {{size}}. Davon {{old}} älter als {{days}} Tage.": "Trash: {{n}} folders, {{size}}. {{old}} of them older than {{days}} days."
 }

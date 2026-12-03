@@ -8,7 +8,7 @@ import { ApiKeys } from '../ApiKeys'
 import { InvitesPanel } from '../Invite'
 import { PushPanel } from '../Push'
 import { GROUPS, GroupForm, type CfgView } from '../Connections'
-import { setUiLang, t, uiLang } from '../i18n'
+import { setUiLang, t, UI_LANGS, uiLang } from '../i18n'
 import { setDateTimeFormat, type DateFormat, type TimeFormat } from '../dates'
 import { DateFormatPicker } from '../DateFormatPicker'
 import { Switch } from '../Automation'
@@ -65,7 +65,8 @@ function AuthPanel({ me, onChange }: { me: MeInfo; onChange: () => void }) {
   if (on && me.abs_name && !me.has_password) return (
     <div className={box}>
       <p className="mb-4 text-sm text-muted">
-        {t('Du bist als «')}{me.user}{t('» angemeldet (')}{admin ? t('Administrator') : t('Benutzer')}{t('), mit deinem Konto «')}{me.abs_name}{t('» aus Audiobookshelf. Es gilt dasselbe Passwort wie dort; ändern kannst du es in')}{' '}<a href={me.abs_url} target="_blank" rel="noreferrer" className="text-accent underline-offset-4 hover:underline">{t('Audiobookshelf')}</a>{t('. Ein Gerät bleibt')}{' '}{me.session_days} {t('Tage angemeldet.')}
+        {t('Du bist als «{{user}}» angemeldet ({{role}}), mit deinem Konto «{{abs}}» aus Audiobookshelf. Es gilt dasselbe Passwort wie dort; ändern kannst du es in',
+          { user: me.user, role: admin ? t('Administrator') : t('Benutzer'), abs: me.abs_name })}{' '}<a href={me.abs_url} target="_blank" rel="noreferrer" className="text-accent underline-offset-4 hover:underline">{t('Audiobookshelf')}</a>{t('. Ein Gerät bleibt {{n}} Tage angemeldet.', { n: me.session_days })}
       </p>
       <Button onClick={logout}><LogOut size={15} aria-hidden />{t('Abmelden')}</Button>
     </div>
@@ -500,9 +501,11 @@ function LookPrefs() {
       </div>
       <div>
         <p className="mb-2 text-sm font-semibold">{t('Sprache')}</p>
-        <div role="radiogroup" aria-label={t('Sprache')} className="grid max-w-sm grid-cols-2 gap-1 rounded-xl bg-bg p-1">
-          <button type="button" role="radio" aria-checked={uiLang() === 'de'} className={seg(uiLang() === 'de')} onClick={() => uiLang() !== 'de' && setUiLang('de')}>Deutsch</button>
-          <button type="button" role="radio" aria-checked={uiLang() === 'en'} className={seg(uiLang() === 'en')} onClick={() => uiLang() !== 'en' && setUiLang('en')}>English</button>
+        <div role="radiogroup" aria-label={t('Sprache')} className="grid max-w-sm grid-cols-3 gap-1 rounded-xl bg-bg p-1">
+          {UI_LANGS.map(l => (
+            <button key={l.code} type="button" role="radio" aria-checked={uiLang() === l.code} className={seg(uiLang() === l.code)}
+              onClick={() => uiLang() !== l.code && setUiLang(l.code)}>{l.name}</button>
+          ))}
         </div>
       </div>
       <p className="text-sm text-muted">{t('Gilt für dieses Gerät.')}</p>

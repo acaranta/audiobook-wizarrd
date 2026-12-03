@@ -20,7 +20,7 @@ final class L {
 
     /** Neue Sprache merken. Liefert true, wenn sie sich geändert hat. */
     static boolean set(Context c, String value) {
-        if (!"de".equals(value) && !"en".equals(value)) return false;
+        if (!"de".equals(value) && !"en".equals(value) && !"fr".equals(value)) return false;
         load(c);
         boolean changed = !value.equals(code());
         lang = value;
@@ -30,10 +30,18 @@ final class L {
 
     static String code() {
         String l = lang;
-        return l != null ? l : "de".equals(Locale.getDefault().getLanguage()) ? "de" : "en";
+        if (l != null) return l;
+        String device = Locale.getDefault().getLanguage();
+        return "de".equals(device) || "fr".equals(device) ? device : "en";
     }
 
-    static String t(String de, String en) { return "en".equals(code()) ? en : de; }
+    /** Text in der Sprache der App; ohne französische Fassung gilt auf Französisch die englische. */
+    static String t(String de, String en) { return t(de, en, en); }
+
+    static String t(String de, String en, String fr) {
+        String l = code();
+        return "de".equals(l) ? de : "fr".equals(l) ? fr : en;
+    }
 
     /** Reihenfolge im Datum, wie die Oberfläche sie gewählt hat (dmy, mdy, ymd), für Daten in Push-Meldungen. */
     static String dateOrder() { return order; }

@@ -213,15 +213,15 @@ final class OfflineStore {
                     JSONObject t = tracks.optJSONObject(i);
                     long id = t.optLong("dm", -1);
                     try (Cursor q = dm == null || id < 0 ? null : dm.query(new DownloadManager.Query().setFilterById(id))) {
-                        if (q == null || !q.moveToFirst()) { next = "error"; error = L.t("Download verschwunden", "Download disappeared"); break; }
+                        if (q == null || !q.moveToFirst()) { next = "error"; error = L.t("Download verschwunden", "Download disappeared", "Téléchargement disparu"); break; }
                         int status = q.getInt(q.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
                         int reason = q.getInt(q.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
                         done += Math.max(0, q.getLong(q.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)));
                         if (status == DownloadManager.STATUS_SUCCESSFUL) ok++;
                         else if (status == DownloadManager.STATUS_FAILED) { next = "error"; error = failure(reason); break; }
                         else if (status == DownloadManager.STATUS_RUNNING) waiting = false;
-                        else if (status == DownloadManager.STATUS_PAUSED && reason == DownloadManager.PAUSED_QUEUED_FOR_WIFI) error = L.t("Wartet auf WLAN", "Waiting for Wi-Fi");
-                        else if (status == DownloadManager.STATUS_PAUSED) error = L.t("Wartet auf Netz", "Waiting for network");
+                        else if (status == DownloadManager.STATUS_PAUSED && reason == DownloadManager.PAUSED_QUEUED_FOR_WIFI) error = L.t("Wartet auf WLAN", "Waiting for Wi-Fi", "En attente du Wi-Fi");
+                        else if (status == DownloadManager.STATUS_PAUSED) error = L.t("Wartet auf Netz", "Waiting for network", "En attente du réseau");
                     }
                 }
                 try {
@@ -239,10 +239,10 @@ final class OfflineStore {
         }
     }
     private static String failure(int reason) {
-        if (reason == DownloadManager.ERROR_INSUFFICIENT_SPACE) return L.t("Zu wenig Speicher auf dem Gerät", "Not enough storage on the device");
-        if (reason == DownloadManager.ERROR_DEVICE_NOT_FOUND) return L.t("Speicher nicht verfügbar", "Storage not available");
-        if (reason >= 400 && reason < 600) return L.t("Server meldet Fehler ", "Server reports error ") + reason;
-        return L.t("Download abgebrochen", "Download cancelled");
+        if (reason == DownloadManager.ERROR_INSUFFICIENT_SPACE) return L.t("Zu wenig Speicher auf dem Gerät", "Not enough storage on the device", "Espace de stockage insuffisant sur l’appareil");
+        if (reason == DownloadManager.ERROR_DEVICE_NOT_FOUND) return L.t("Speicher nicht verfügbar", "Storage not available", "Stockage indisponible");
+        if (reason >= 400 && reason < 600) return L.t("Server meldet Fehler ", "Server reports error ", "Le serveur signale une erreur ") + reason;
+        return L.t("Download abgebrochen", "Download cancelled", "Téléchargement annulé");
     }
 
     /** Für die Weboberfläche: Einstellungen, belegter Platz, Grund für einen Stopp und alle Bücher. */
@@ -437,17 +437,17 @@ final class OfflineStore {
                 List<Integer> room = OfflineRules.makeRoom(rulesBooks(c, id), need, limitGb(c) * GB, before, System.currentTimeMillis());
                 if (room == null) {
                     reason = L.t("Speicherrahmen von " + limitGb(c) + " GB voll: «" + m.optString("title") + "» wird nicht geladen. Rahmen erhöhen, angeheftete oder kürzlich gehörte Bücher lösen.",
-                        "Storage limit of " + limitGb(c) + " GB is full: “" + m.optString("title") + "” will not be downloaded. Raise the limit or unpin pinned or recently played books.");
+                        "Storage limit of " + limitGb(c) + " GB is full: “" + m.optString("title") + "” will not be downloaded. Raise the limit or unpin pinned or recently played books.", "Limite de stockage de " + limitGb(c) + " Go atteinte : « " + m.optString("title") + " » ne sera pas téléchargé. Augmentez la limite ou désépinglez des livres épinglés ou écoutés récemment.");
                     break;
                 }
                 long freed = 0;
                 for (OfflineRules.Book b : rulesBooks(c, id)) if (room.contains(b.id)) freed += b.bytes;
                 if (free(c) + freed - RESERVE < need) {
                     reason = L.t("Zu wenig freier Speicher auf dem Gerät für «" + m.optString("title") + "» (" + Math.round(need / 1e8) / 10.0 + " GB nötig).",
-                        "Not enough free storage on the device for “" + m.optString("title") + "” (" + Math.round(need / 1e8) / 10.0 + " GB needed).");
+                        "Not enough free storage on the device for “" + m.optString("title") + "” (" + Math.round(need / 1e8) / 10.0 + " GB needed).", "Espace libre insuffisant sur l’appareil pour « " + m.optString("title") + " » (" + Math.round(need / 1e8) / 10.0 + " Go nécessaires).");
                     break;
                 }
-                if (room.contains(playing())) { reason = L.t("Speicherrahmen voll, das laufende Buch bleibt.", "Storage limit full; the book that is playing stays."); break; }
+                if (room.contains(playing())) { reason = L.t("Speicherrahmen voll, das laufende Buch bleibt.", "Storage limit full; the book that is playing stays.", "Limite de stockage atteinte ; le livre en cours de lecture est conservé."); break; }
                 for (int r : room) delete(c, r);
                 enqueue(c, origin, cookie, m, e != null && e.optBoolean("pinned"));
                 before.add(id);
@@ -481,14 +481,14 @@ final class OfflineStore {
         for (int i = 0; i < tracks.length(); i++) {
             JSONObject t = tracks.getJSONObject(i);
             String path = t.getString("url");
-            if (!path.startsWith("/api/player/book/" + id + "/file/") || path.contains("?")) throw new JSONException(L.t("Ungültiger Pfad", "Invalid path"));
+            if (!path.startsWith("/api/player/book/" + id + "/file/") || path.contains("?")) throw new JSONException(L.t("Ungültiger Pfad", "Invalid path", "Chemin invalide"));
             String name = t.getInt("index") + ext(t.optString("mimeType"));
             File target = new File(d, name);
             target.delete();
             DownloadManager.Request r = new DownloadManager.Request(Uri.parse(origin + path))
                 .addRequestHeader("Cookie", cookie)
-                .setTitle(m.optString("title", L.t("Hörbuch", "Audiobook")) + (tracks.length() > 1 ? " (" + (i + 1) + "/" + tracks.length() + ")" : ""))
-                .setDescription(L.t("Offline für AudioBook Wizarrd", "Offline for AudioBook Wizarrd"))
+                .setTitle(m.optString("title", L.t("Hörbuch", "Audiobook", "Livre audio")) + (tracks.length() > 1 ? " (" + (i + 1) + "/" + tracks.length() + ")" : ""))
+                .setDescription(L.t("Offline für AudioBook Wizarrd", "Offline for AudioBook Wizarrd", "Hors ligne pour AudioBook Wizarrd"))
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                 .setAllowedOverMetered(!wifiOnly)
                 .setAllowedOverRoaming(!wifiOnly)
@@ -534,7 +534,7 @@ final class OfflineStore {
             StringBuilder text = new StringBuilder();
             try (BufferedReader r = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
-                while ((line = r.readLine()) != null) { text.append(line); if (text.length() > 2_000_000) throw new IllegalStateException(L.t("Antwort zu gross", "Response too large")); }
+                while ((line = r.readLine()) != null) { text.append(line); if (text.length() > 2_000_000) throw new IllegalStateException(L.t("Antwort zu gross", "Response too large", "Réponse trop volumineuse")); }
             }
             return new JSONObject(text.toString());
         } finally { conn.disconnect(); }

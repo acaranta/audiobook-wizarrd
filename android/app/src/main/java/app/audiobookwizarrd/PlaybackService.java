@@ -145,8 +145,8 @@ public class PlaybackService extends MediaSessionService {
                 boolean network = e.errorCode >= 2000 && e.errorCode < 3000;
                 if (network && resumeFromFiles(player.getPlayWhenReady())) return;
                 loading = false;
-                error = network ? L.t("Kein Netz: ohne Verbindung spielen nur offline geladene Bücher.", "No network: without a connection only downloaded books play.")
-                    : L.t("Wiedergabe gestoppt: ", "Playback stopped: ") + e.getErrorCodeName();
+                error = network ? L.t("Kein Netz: ohne Verbindung spielen nur offline geladene Bücher.", "No network: without a connection only downloaded books play.", "Pas de réseau : sans connexion, seuls les livres téléchargés peuvent être lus.")
+                    : L.t("Wiedergabe gestoppt: ", "Playback stopped: ", "Lecture arrêtée : ") + e.getErrorCodeName();
                 // Sonst meldet der nächste Tipp auf Play keine Änderung und der Player bliebe stehen
                 player.setPlayWhenReady(false);
             }
@@ -395,7 +395,7 @@ public class PlaybackService extends MediaSessionService {
             StringBuilder text = new StringBuilder();
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
-                while ((line = reader.readLine()) != null) { text.append(line); if (text.length() > 2_000_000) throw new IllegalStateException(L.t("Antwort zu gross", "Response too large")); }
+                while ((line = reader.readLine()) != null) { text.append(line); if (text.length() > 2_000_000) throw new IllegalStateException(L.t("Antwort zu gross", "Response too large", "Réponse trop volumineuse")); }
             }
             return new JSONObject(text.toString());
         } finally { c.disconnect(); }
@@ -478,11 +478,11 @@ public class PlaybackService extends MediaSessionService {
                 JSONObject body = new JSONObject(); body.put("book_id", book);
                 JSONObject info = request(origin, cookie, "/api/player/start", body);
                 String id = info.getString("id");
-                if (!validId(id)) throw new IllegalStateException(L.t("Ungültige Sitzungskennung", "Invalid session ID"));
+                if (!validId(id)) throw new IllegalStateException(L.t("Ungültige Sitzungskennung", "Invalid session ID", "Identifiant de session invalide"));
                 createdSession = id;
                 credentials.put(id, new String[]{origin, cookie});
                 JSONArray tracks = info.getJSONArray("audioTracks");
-                if (tracks.length() == 0) throw new IllegalStateException(L.t("Keine abspielbaren Audiodateien", "No playable audio files"));
+                if (tracks.length() == 0) throw new IllegalStateException(L.t("Keine abspielbaren Audiodateien", "No playable audio files", "Aucun fichier audio lisible"));
                 JSONArray chapters = info.optJSONArray("chapters");
                 int nch = chapters == null ? 0 : chapters.length();
                 long[] cs = new long[nch], ce = new long[nch];
@@ -494,7 +494,7 @@ public class PlaybackService extends MediaSessionService {
                 ArrayList<MediaItem> items = new ArrayList<>();
                 ArrayList<Long> starts = new ArrayList<>();
                 ArrayList<Long> durations = new ArrayList<>();
-                String title = info.optString("displayTitle", L.t("Hörbuch", "Audiobook"));
+                String title = info.optString("displayTitle", L.t("Hörbuch", "Audiobook", "Livre audio"));
                 String author = info.optString("displayAuthor", "");
                 // Only a relative, canonical cover route may reach the controller; never pass credentials.
                 String coverPath = info.optString("coverUrl", "");
@@ -502,7 +502,7 @@ public class PlaybackService extends MediaSessionService {
                 for (int i = 0; i < tracks.length(); i++) {
                     JSONObject track = tracks.getJSONObject(i);
                     String path = track.getString("url");
-                    if (!path.startsWith("/api/player/session/" + id + "/track/") || path.contains("?")) throw new IllegalStateException(L.t("Ungültiger Track-Pfad", "Invalid track path"));
+                    if (!path.startsWith("/api/player/session/" + id + "/track/") || path.contains("?")) throw new IllegalStateException(L.t("Ungültiger Track-Pfad", "Invalid track path", "Chemin de piste invalide"));
                     String uri = origin + path;
                     if (!sameOrigin(origin, uri)) throw new IllegalStateException("Fremder Track-Server");
                     long previousStart = i == 0 ? 0 : starts.get(i - 1);
@@ -548,7 +548,7 @@ public class PlaybackService extends MediaSessionService {
                 handler.post(() -> {
                     if (call != sequence) return;
                     loading = false;
-                    error = e instanceof java.io.IOException ? L.t("Kein Netz: ohne Verbindung spielen nur offline geladene Bücher.", "No network: without a connection only downloaded books play.")
+                    error = e instanceof java.io.IOException ? L.t("Kein Netz: ohne Verbindung spielen nur offline geladene Bücher.", "No network: without a connection only downloaded books play.", "Pas de réseau : sans connexion, seuls les livres téléchargés peuvent être lus.")
                         : "Player: " + e.getMessage();
                     Toast.makeText(this, error, Toast.LENGTH_LONG).show();
                 });
@@ -597,7 +597,7 @@ public class PlaybackService extends MediaSessionService {
                         timeline.putLong("trackDurationMs", Math.round(t.optDouble("duration", 0) * 1000));
                         if (!cover.isEmpty()) timeline.putString("coverUrl", cover);
                         items.add(new MediaItem.Builder().setUri(android.net.Uri.fromFile(new File(t.getString("file"))))
-                            .setMediaMetadata(new MediaMetadata.Builder().setTitle(local.optString("title", L.t("Hörbuch", "Audiobook")))
+                            .setMediaMetadata(new MediaMetadata.Builder().setTitle(local.optString("title", L.t("Hörbuch", "Audiobook", "Livre audio")))
                                 .setArtist(local.optString("author", "")).setExtras(timeline).build()).build());
                     }
                     chapterStarts = cs;
@@ -620,7 +620,7 @@ public class PlaybackService extends MediaSessionService {
                     OfflineStore.sync(this, origin, cookie, false);
                 } catch (Exception e) {
                     loading = false;
-                    error = L.t("Offline-Buch: ", "Offline book: ") + e.getMessage();
+                    error = L.t("Offline-Buch: ", "Offline book: ", "Livre hors ligne : ") + e.getMessage();
                     Toast.makeText(this, error, Toast.LENGTH_LONG).show();
                 }
             });
