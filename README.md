@@ -203,7 +203,9 @@ Audiobookshelf account, so other clients keep working side by side.
   and when an author starts a new series
 - **Follow narrators:** a new audiobook read by a narrator you follow is reported, checked daily on audible.com and audible.de
 - **Delivered** in the app, as **browser push**, as **Android notifications**, via [ntfy](https://ntfy.sh) or a **webhook**
-  (Discord, Slack, Teams, JSON)
+  (Discord, Slack, Teams, JSON). ntfy and webhook are shared by the whole instance: turn them on under *Admin › System*;
+  an event is sent once as soon as at least one user gets it, personal ones (recommendations, rating reminders, monthly
+  recap) stay in the app
 - **Choose what you get:** every notification type can be switched off per user (e.g. no e-book messages), series can be **muted**
   without unfollowing, and push can come as a **weekly digest**
 - **Release calendar** of upcoming volumes for the series you follow (or all languages), also as a **calendar subscription** (`.ics`)

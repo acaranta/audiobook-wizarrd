@@ -320,10 +320,10 @@ def _merge(c, ed, series_asin: str, children: list[dict]) -> None:
                 from . import notifications, notify
                 upcoming = (ch["release_date"] or "") > today
                 when = "" if not upcoming else "Termin offen" if ch["release_date"] >= "2100" else "erscheint am " + ".".join(reversed(ch["release_date"].split("-")))
-                notifications.book_event("announced" if upcoming else "new_book", "Neuer Band angekündigt" if upcoming else "Neues Hörbuch erschienen",
-                                         {"id": new_id, "edition_id": ed["id"], "title": ch["title"], "sequence": ch["sequence"], "author": ch["author"],
-                                          "cover_url": ch["cover_url"]}, extra=when)
-                if upcoming and owned_seqs:  # neu angekündigt in einer Serie, die du hast
+                told = notifications.book_event("announced" if upcoming else "new_book", "Neuer Band angekündigt" if upcoming else "Neues Hörbuch erschienen",
+                                                {"id": new_id, "edition_id": ed["id"], "title": ch["title"], "sequence": ch["sequence"], "author": ch["author"],
+                                                 "cover_url": ch["cover_url"]}, extra=when)
+                if upcoming and owned_seqs and not told:  # neu angekündigt in einer Serie, die du hast; mit Markierern ging es eben schon hinaus
                     notify.send("Neuer Band angekündigt", f"{ed['name']}, Band {ch['sequence']}: {ch['title']} ({when})", f"/serie/{ed['series_id']}", "calendar")
     for b in c.execute("SELECT id, asin, wanted FROM book WHERE edition_id=? AND owned=0 AND src IS NULL", (ed["id"],)).fetchall():
         # Band mit laufendem Download bleibt, bis der Download fertig ist; von Hand gewünschte Bände bleiben immer.

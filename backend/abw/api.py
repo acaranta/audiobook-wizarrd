@@ -2556,7 +2556,7 @@ def notify_test():
         raise HTTPException(409, "Weder ntfy noch Webhook ist eingerichtet")
     if not notify.send("AudioBook Wizarrd", "Testmeldung: Die Benachrichtigungen funktionieren.", "/", "mage", force=True):
         raise HTTPException(502, "Die Meldung wurde nicht angenommen. Stimmen Thema, Token oder Webhook-Adresse?")
-    return {"ok": True}
+    return {"ok": True, "enabled": db.setting("notify") == "1"}  # der Test geht auch bei ausgeschaltetem Schalter hinaus
 
 
 # ---------- Aufräumen ----------
