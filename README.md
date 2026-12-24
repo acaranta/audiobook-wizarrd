@@ -309,7 +309,8 @@ Audiobookshelf account, so other clients keep working side by side.
   (only from the stored result list, with a daily limit and a note on every download it started, plus the history of earlier picks to learn from)
   Read-only listening tools for every user: own progress, sessions, listening hours, ratings, current playlist, taste, series gaps,
   stalled books and what to start next. Admins can also ask about one named member or get an overview of everyone
-- **Metrics** for Prometheus (`/api/metrics`) and Home Assistant (`/api/metrics.json`): missing volumes, downloads, next release, listening time
+- **Metrics** for Prometheus (`/api/metrics`) and Home Assistant (`/api/metrics.json`): missing volumes, downloads, next release, listening time.
+  Prometheus descriptions are in English; add `?lang=de` or `?lang=fr` for German or French
 - **Invitation page** for new members: install the app, sign in, request books – with QR codes, valid for 30 days
 - **Settings** grouped by topic – account, notifications with your push devices, listening & player, app & offline,
   discover, appearance & language, Goodreads & API keys – with a sidebar on the desktop and a list with sub-pages on the phone

@@ -3743,9 +3743,12 @@ def mcp_settings_set(body: McpSettings, request: Request):
 
 
 @app.get("/api/metrics")
-def metrics_prom():
+def metrics_prom(request: Request):
     """Kennzahlen im Prometheus-Format (mit API-Schlüssel eines Administrators)."""
-    return Response(metrics.prometheus(), media_type="text/plain; version=0.0.4; charset=utf-8")
+    # Prometheus schickt keine Sprache: dann Englisch statt Deutsch
+    h = request.headers
+    to = i18n.pick(request.query_params.get("lang") or h.get("x-abw-lang") or h.get("accept-language"), "en")
+    return Response(metrics.prometheus(to), media_type="text/plain; version=0.0.4; charset=utf-8")
 
 
 @app.get("/api/metrics.json")
